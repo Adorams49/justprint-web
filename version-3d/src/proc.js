@@ -152,14 +152,14 @@ export function softShadows(taps) {
   const body = `{
     shadowCoord.xyz /= shadowCoord.w; shadowCoord.z += shadowBias;
     if ( shadowCoord.x < 0. || shadowCoord.x > 1. || shadowCoord.y < 0. || shadowCoord.y > 1. || shadowCoord.z > 1. ) return 1.;
-    vec2 px = 1. / shadowMapSize; float phi = 6.2832 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) );
+    vec2 px = 1. / shadowMapSize; const int TB = JP_B, TS = JP_S; float bias = .15 / shadowRadius; float phi = 6.2832 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) );
     float sum = 0., n = 0., search = shadowRadius * .055;
-    for ( int i = 0; i < 9; i ++ ) { float f = float( i ), r = sqrt( ( f + .5 ) / 9. ), a = f * 2.39996 + phi; float z = textureLod( shadowMap, shadowCoord.xy + vec2( cos( a ), sin( a ) ) * r * search * px, 0. ).r; if ( z < shadowCoord.z ) { sum += z; n += 1.; } }
+    for ( int i = 0; i < TB; i ++ ) { float f = float( i ), r = sqrt( ( f + .5 ) / float( TB ) ), a = f * 2.39996 + phi; float z = textureLod( shadowMap, shadowCoord.xy + vec2( cos( a ), sin( a ) ) * r * search * px, 0. ).r; if ( z < shadowCoord.z - r * search * bias ) { sum += z; n += 1.; } }
     if ( n < .5 ) return 1.;
     float pen = clamp( ( shadowCoord.z - sum / n ) * shadowRadius, 1.3, search ), lit = 0.;
-    for ( int i = 0; i < ${taps}; i ++ ) { float f = float( i ), r = sqrt( ( f + .5 ) / ${taps}. ), a = f * 2.39996 + phi; lit += step( shadowCoord.z, textureLod( shadowMap, shadowCoord.xy + vec2( cos( a ), sin( a ) ) * r * pen * px, 0. ).r ); }
-    return mix( 1., lit / ${taps}., shadowIntensity );
+    for ( int i = 0; i < TS; i ++ ) { float f = float( i ), r = sqrt( ( f + .5 ) / float( TS ) ), a = f * 2.39996 + phi; lit += step( shadowCoord.z - r * pen * bias, textureLod( shadowMap, shadowCoord.xy + vec2( cos( a ), sin( a ) ) * r * pen * px, 0. ).r ); }
+    return mix( 1., lit / float( TS ), shadowIntensity );
   }`;
-  THREE.ShaderChunk[k] = src.slice(0, open) + body + src.slice(e);
+  THREE.ShaderChunk[k] = `#ifndef JP_S\n#define JP_S ${taps}\n#define JP_B 10\n#endif\n` + src.slice(0, open) + body + src.slice(e);
   return true;
 }

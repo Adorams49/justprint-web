@@ -13,7 +13,7 @@ HEAD = '''<!DOCTYPE html>
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" type="image/png" href="../assets/img/favicon.png">
   <link rel="preload" href="fonts/jp-wide.woff2" as="font" type="font/woff2" crossorigin>
-  <script>try{document.documentElement.dataset.theme=localStorage.getItem('jp3d-theme')||'light'}catch(e){}</script>
+  <script>document.documentElement.classList.add('js');try{document.documentElement.dataset.theme=localStorage.getItem('jp3d-theme')||'light'}catch(e){}</script>
   <link rel="stylesheet" href="style.css">
 </head>
 '''
@@ -92,13 +92,16 @@ HOME = f'''
       <a class="link hero__cat" href="#catalogo">Pide el catálogo 2026</a>
     </div>
   </div>
-  <button class="hero__again" id="reprint" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 4v7h-7"/></svg>Imprimir otro diseño</button>
+  <button class="hero__again" id="reprint" type="button" aria-label="Imprimir otro diseño" title="Imprimir otro diseño"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 4v7h-7"/></svg></button>
 </section>
 
 <section class="say" style="--c:#ffffff">
   <div class="say__ribbon stage" data-scene="ribbon" role="img" aria-label="Gran formato, lonas, viniles, canvas, offset, letras encajueladas, estructuras metálicas, mueblería, acrílicos, centro de copiado, display publicitario, promocionales"></div>
   <p class="say__text wrap up" id="say">En un mundo globalizado, la imagen de tu empresa debe proyectar tus valores con la más alta calidad. En Just Print te ayudamos a mantener, adaptar y evolucionar tu marca.</p>
-  <div class="say__city stage stage--drag" data-scene="city" role="img" aria-label="Maqueta de una ciudad con vallas, lonas en fachadas y camionetas rotuladas por Just Print"></div>
+  <div class="film stage" data-scene="film" role="group" aria-label="Recorrido por una ciudad que muestra los servicios de Just Print">
+    <a class="film__cap" id="filmCap" href="#servicios"></a>
+    <div class="film__bar"><button id="filmPause" type="button" aria-label="Pausar"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path class="i-pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/><path class="i-play" d="M7 4l13 8-13 8z"/></svg></button><div class="film__ticks" id="filmTicks"></div></div>
+  </div>
 </section>
 
 <section class="svc" id="servicios" style="--c:#e3262e">

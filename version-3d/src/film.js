@@ -1,0 +1,136 @@
+/* "La toma": una sola toma continua por la ciudad que enseña las 12 categorías.
+   Es una escena aparte, con su cámara, sol, cielo y niebla, dibujada dentro del rectángulo de la sección. */
+import * as THREE from 'three';
+import { INK, mat, plastic, steel, wood, box, mesh, group, logo3D, clamp, damp } from './kit.js';
+import { product } from './products.js';
+import { fbm } from './proc.js';
+import { buildCity } from './city.js';
+
+/* Guion: [segundo, cámara xyz, mirada xyz, radio de sombra, noche 0..1, lente] */
+const SCRIPT = [
+  [0, -9, 5.0, 11, 0, .3, 0, 9, 0, 36],
+  [4.6, -5.6, 1.75, 6.6, -4.24, .95, 2.12, 2.6, 0, 36],
+  [8, -4.0, .8, 4.75, -4.2, .88, 2.12, 2.0, 0, 34],
+  [11.4, -2.45, .4, 2.12, -2.62, .2, 1.2, 1.0, 0, 36],
+  [14.8, -.42, .24, 1.98, -.66, .19, 1.2, .9, 0, 36],
+  [17.6, .02, .4, 2.35, 0, .5, .73, 1.2, 0, 34],
+  [20, 0, .36, 1.62, 0, .5, .7, 1.0, 0, 36],
+  [22.4, .1, .27, 1.08, -.4, .24, .34, .8, 0, 42],
+  [24.8, .02, .25, .92, -.43, .23, .34, .7, 0, 42],
+  [27.2, .08, .27, .12, -.62, .27, -.14, .8, 0, 42],
+  [29.4, .0, .25, -.02, -.64, .26, -.14, .8, 0, 42],
+  [31.8, -.1, .27, .16, -.12, .2, -.52, .7, 0, 40],
+  [34, -.02, .22, .04, -.1, .19, -.52, .7, 0, 40],
+  [36.4, .2, .25, .04, .43, .18, -.46, .7, 0, 40],
+  [38.6, .27, .2, -.04, .44, .16, -.46, .7, 0, 40],
+  [41, .17, .28, -.12, .54, .21, -.17, .6, 0, 38],
+  [43.4, .19, .26, .06, .54, .2, .06, .6, 0, 38],
+  [45.8, .19, .26, .29, .54, .2, .29, .6, 0, 38],
+  [48.4, .17, .26, .52, .54, .2, .52, .6, 0, 38],
+  [50.6, .1, .3, .56, .5, .22, .5, .7, .05, 38],
+  [53.6, -.1, 1.0, .95, 0, .5, -1.3, 1.6, .3, 38],
+  [56.4, .5, .82, -.1, 0, .6, -2.12, 1.4, .5, 38],
+  [59, -.35, .66, -.42, 0, .62, -2.12, 1.4, .68, 38]
+];
+/* qué categoría se ve en cada tramo */
+export const CUES = [['lona', 3.6], ['viniles', 9.6], ['letras', 16], ['display', 21.4], ['canvas', 26], ['muebleria', 30.6], ['gran-formato', 35.2], ['acrilicos', 39.8], ['offset', 42.3], ['copiado', 44.7], ['promocionales', 47.2], ['estructuras', 54.6]];
+const LAST = 61.5;
+
+function sky() {
+  const u = { n: { value: 0 }, t: { value: 0 } };
+  const m = new THREE.Mesh(new THREE.SphereGeometry(48, 32, 20), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u,
+    vertexShader: 'varying vec3 d; void main(){ d = normalize( position ); gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
+    fragmentShader: `varying vec3 d; uniform float n, t;
+      float h( vec2 v ){ return fract( sin( dot( v, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+      float no( vec2 v ){ vec2 i = floor( v ), f = fract( v ); f = f * f * ( 3. - 2. * f ); return mix( mix( h( i ), h( i + vec2( 1, 0 ) ), f.x ), mix( h( i + vec2( 0, 1 ) ), h( i + 1. ), f.x ), f.y ); }
+      float f( vec2 v ){ return no( v ) * .5 + no( v * 2.1 ) * .27 + no( v * 4.3 ) * .15 + no( v * 8.7 ) * .08; }
+      vec3 mix3( vec3 a, vec3 b, vec3 c, float k ){ return k < .5 ? mix( a, b, k * 2. ) : mix( b, c, k * 2. - 1. ); }
+      void main(){ vec3 e = normalize( d ); float y = max( e.y, 0. );
+        vec3 low = mix3( vec3( .85, .95, 1. ), vec3( 1., .68, .45 ), vec3( .2, .27, .5 ), n ), top = mix3( vec3( .16, .56, .86 ), vec3( .25, .3, .62 ), vec3( .012, .035, .1 ), n );
+        vec3 c = mix( low, top, pow( clamp( y * 1.5, 0., 1. ), .55 ) );
+        vec2 q = e.xz / ( e.y + .16 ); float cl = smoothstep( .47, .78, f( q * 1.1 + t * .02 ) ) * smoothstep( .02, .2, e.y );
+        c = mix( c, mix3( vec3( 1. ), vec3( 1., .75, .66 ), vec3( .16, .2, .36 ), n ), cl * .85 );
+        float s = pow( max( dot( e, normalize( vec3( -.75, .22, -.62 ) ) ), 0. ), 60. ); c += vec3( 1., .75, .4 ) * s * ( 1. - abs( n - .45 ) * 1.6 ) * .7;
+        c += step( .9975, h( floor( e.xz / ( e.y + .4 ) * 150. ) ) ) * smoothstep( .7, 1., n ) * y;
+        gl_FragColor = vec4( c, 1. ); }`
+  }));
+  m.renderOrder = -5; m.userData.u = u; return m;
+}
+/* sierra del Merendón: anillo de cerros calculado con ruido */
+function hills(seed) {
+  const N = 160, R = [15.5, 19, 24], g = new THREE.Group();
+  R.forEach((r, k) => {
+    const p = [], ix = []; for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, back = .55 + .45 * Math.max(0, -Math.sin(a)), h = (1.0 + k * .9 + fbm(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + k * 7, seed, 5) * (3 + k * 1.5)) * back; p.push(Math.cos(a) * (r - 3), -.3, Math.sin(a) * (r - 3), Math.cos(a) * r, h, Math.sin(a) * r); if (i < N) { const b = i * 2; ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setIndex(ix); geo.computeVertexNormals();
+    g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: ['#7fae3a', '#4f8f45', '#3b7a6a'][k], side: THREE.DoubleSide })));
+  });
+  return g;
+}
+
+/* la tienda: abierta al frente y sin techo, para que la cámara entre y salga sin cortes */
+function store() {
+  const g = new THREE.Group(), white = plastic('#f7f9fb'), navy = plastic(INK.navy), w = 1.46, h = .6;
+  g.add(box(w, .03, w, wood(), 0, .06, 0, .006), box(w, h, .04, white, 0, .06 + h / 2, -w / 2 + .02, .008), box(.04, h, w, white, -w / 2 + .02, .06 + h / 2, 0, .008), box(.04, h, w, white, w / 2 - .02, .06 + h / 2, 0, .008));
+  g.add(box(w + .06, .23, .07, navy, 0, .57, w / 2, .012), box(w + .02, .018, .1, mat(INK.yellow), 0, .452, w / 2 + .01, .004));
+  for (const x of [-.71, .71]) g.add(box(.05, .42, .05, navy, x, .26, w / 2, .008));
+  const l = logo3D(.34, { depth: 70, halo: '#fff0b8' }); l.position.set(0, .575, w / 2 + .037); g.add(l);
+  const at = (id, s, x, y, z, ry) => { const p = product(id); p.scale.setScalar(s); p.position.set(x, y, z); p.rotation.y = ry; g.add(p); return p; }, F = .077;
+  const items = [at('display', .1, -.43, F, .34, .55), at('canvas', .125, -.62, F, -.14, Math.PI / 2), at('muebleria', .115, -.12, F, -.55, 0), at('gran-formato', .1, .44, F, -.48, -.45)];
+  [['acrilicos', -.17], ['offset', .06], ['copiado', .29], ['promocionales', .52]].forEach(([id, z]) => { g.add(box(.21, .09, .205, white, .575, F + .045, z, .008), box(.212, .008, .207, mat(INK.yellow), .575, F + .086, z, .003)); items.push(at(id, .046, .575, F + .092, z, -Math.PI / 2 + .18)); });
+  return { g, items, logo: l };
+}
+
+export function film(stage, { onCue, still, env }) {
+  const small = innerWidth < 720, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 2, .02, 110), seed = (Math.random() * 1e9) | 0;
+  const R = { '4,3': 'empty', '4,2': 'plaza', '2,4': 'plaza', '3,4': 'empty', '4,4': 'empty', '2,5': 'plaza', '1,5': 'park', '3,5': 'park' };
+  const c = buildCity(seed, small, { NX: 9, NZ: 7, reserve: R, slab: false, skip: { x: [4], z: [4, 5] } }); scene.add(c.group);
+  scene.environment = env; scene.fog = new THREE.Fog('#d5edf9', 9, 27);
+  const land = mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshStandardMaterial({ color: '#9cc64a', roughness: .95 }), 0, -.03, 0); land.rotation.x = -Math.PI / 2; land.castShadow = false;
+  const dome = sky(), sun = new THREE.DirectionalLight('#fff3df', 2.1), hemi = new THREE.HemisphereLight('#ffffff', '#cfd6dd', .55), ring = hills(seed % 999), hc = ring.children.map(m => m.material.color.clone()), hn = new THREE.Color('#0e1f3a'); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
+  scene.add(land, dome, ring, sun, sun.target, hemi);
+  const shop = store(); scene.add(shop.g);
+  const lona = product('lona'); lona.scale.setScalar(.45); lona.position.set(-4.24, .05, 2.12); scene.add(lona);
+  const truss = product('estructuras'); truss.scale.setScalar(.33); truss.position.set(0, .05, -2.12); scene.add(truss);
+  const van = product('viniles'); van.scale.setScalar(.115); scene.add(van);
+
+  // el final se arma según el edificio más alto de esta ciudad
+  const T = c.tallest, sx = T.x > 0 ? -1 : 1, K = [...SCRIPT, [62, T.x * .5 + sx * .8, T.t + 1.5, T.z * .5 + 3.2, T.x, T.t - .1, T.z, 4, .85, 38], [66, T.x + sx * 2.4, T.t + 2.3, T.z + 5.2, T.x, T.t - .25, T.z, 5.5, 1, 38], [70, T.x + sx * .9, T.t + 1.7, T.z + 4.5, T.x, T.t - .05, T.z, 5, 1, 34], [78, -9, 5.0, 11, 0, .3, 0, 9, 0, 36]], END = K[K.length - 1][0];
+  const v = new Array(9);
+  function sample(t) {                                                            // curva suave entre tomas (Hermite)
+    let i = 0; while (i < K.length - 2 && t >= K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], p = K[i - 1] || K[K.length - 2], q = K[i + 2] || K[1], h = b[0] - a[0], hp = i ? a[0] - p[0] : h, hq = K[i + 2] ? q[0] - b[0] : h, s = clamp((t - a[0]) / h), s2 = s * s, s3 = s2 * s;
+    for (let k = 1; k < 10; k++) { const ma = (b[k] - p[k]) / (h + hp) * h * .8, mb = (q[k] - a[k]) / (h + hq) * h * .8; v[k - 1] = (2 * s3 - 3 * s2 + 1) * a[k] + (s3 - 2 * s2 + s) * ma + (-2 * s3 + 3 * s2) * b[k] + (s3 - s2) * mb; }
+    return v;
+  }
+  let t = 0, cue = -2, play = !still, to = null, W = 1, H = 1; const tgt = new THREE.Vector3(), day = new THREE.Color('#d5edf9'), dusk = new THREE.Color('#f0b08c'), dark = new THREE.Color('#24365f'), sunD = new THREE.Color('#fff3df'), sunK = new THREE.Color('#ff9d5c'), moon = new THREE.Color('#7f9fe0'), dir = new THREE.Vector3(-.5, .75, .62).normalize();
+  const api = { get playing() { return play; }, toggle() { play = !play; return play; }, at(s) { t = s; }, seek(i) { t = Math.max(0, CUES[i][1] + 1.2); cue = -2; } };
+  if (still) t = 6.5;
+  return {
+    group: new THREE.Group(), size: null, api, film: true,
+    layout(w, h) { W = w; H = h; cam.aspect = w / h; },
+    update(q) {
+      if (play && q.vis > .18) t = (t + q.dt) % END;
+      let k = -1; if (t < LAST) CUES.forEach(([, s], i) => { if (t >= s) k = i; }); if (k !== cue) { cue = k; onCue(k); }
+      const s = sample(t), n = clamp(Math.max(s[7], q.night)), tall = clamp((1.5 - cam.aspect) * .9);     // en celular (cuadro alto) se aleja un poco
+      cam.position.set(s[0], s[1], s[2]); tgt.set(s[3], s[4], s[5]); cam.position.sub(tgt).multiplyScalar(1 + tall * .28).add(tgt); cam.position.y = Math.max(.12, cam.position.y);
+      cam.position.x += q.mx * .03 * s[6]; cam.position.y += q.my * .02 * s[6];
+      cam.fov = s[8] + tall * 16; cam.lookAt(tgt); if (cam.aspect > 1.3) cam.setViewOffset(W, H, -W * .1, -H * .01, W, H); else cam.setViewOffset(W, H, 0, H * .1, W, H);   // deja libre la esquina del rótulo
+      const vx = -6.4 + (t - 6) * .655; van.visible = t > 5.5 && t < 21; const inside = t > 14 && t < 60; for (const o of shop.items) o.visible = inside; lona.visible = t < 22 || t > 58; truss.visible = t < 6 || t > 48;   // solo se dibuja lo que la cámara alcanza a ver van.position.set(vx, .005, 1.2);
+      // sol, cielo y niebla
+      const r = Math.max(.5, s[6]) * 1.15, px = sun.shadow.mapSize.x / 2 / r, sc = sun.shadow.camera; sun.target.position.copy(tgt); sun.position.copy(tgt).addScaledVector(dir, 12);
+      sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.near = 1; sc.far = 26; sc.updateProjectionMatrix(); sun.shadow.radius = 25 * .05 * px; sun.shadow.normalBias = r * .004; sun.shadow.bias = -.0004;
+      const lerp3 = (o, a, b, c) => n < .5 ? o.copy(a).lerp(b, n * 2) : o.copy(b).lerp(c, n * 2 - 1);
+      lerp3(sun.color, sunD, sunK, moon); lerp3(scene.fog.color, day, dusk, dark); sun.intensity = 1.85 - 1.45 * n; hemi.intensity = .45 - .3 * n; land.material.color.set('#9cc64a').lerp(hn, n * .8); scene.environmentIntensity = .62 - .4 * n; ring.children.forEach((m, i) => m.material.color.copy(hc[i]).lerp(hn, n * .8)); dome.userData.u.n.value = n; dome.userData.u.t.value = q.t;
+      const near = tgt.distanceTo(cam.position); scene.fog.near = 7 + near; scene.fog.far = 24 + near;
+      c.tick(q.t, still || !play ? 0 : q.dt, clamp((n - .25) * 1.5)); shop.logo.userData.glow(.55 + n * .45);
+      for (const o of [...shop.items, lona, truss]) o.userData.tick?.(q.t, n);
+    },
+    render(renderer, rect, vw, vh) {                                              // se dibuja solo dentro de su recuadro
+      const y = vh - rect.bottom, on = renderer.autoClear; renderer.autoClear = false;
+      renderer.setScissorTest(true); renderer.setScissor(rect.left, y, rect.width, rect.height); renderer.setViewport(rect.left, y, rect.width, rect.height);
+      renderer.clearDepth(); renderer.render(scene, cam);
+      renderer.setScissorTest(false); renderer.setViewport(0, 0, vw, vh); renderer.autoClear = on;
+    }
+  };
+}

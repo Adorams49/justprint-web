@@ -7,10 +7,8 @@ import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { FONT, HONDURAS } from './shapes.js';
 import { INK, IMG, mat, steel, alu, lacquer, plastic, art, paper, clear, mesh, box, cyl, plane, rod, group, put, canvasTex, drawLogo, logoShapes, halftone, waves, logo3D, printer, photo, cover, strip, ease, out, clamp, damp } from './kit.js';
-import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
 import { product } from './products.js';
 import { printArt, fbm, contours, FAMILIES } from './proc.js';
-import { city as cityScene } from './city.js';
 
 export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = THREE.Vector3;
@@ -43,29 +41,32 @@ function dragger(el, { onMove, onEnd, onTap }) {
 }
 
 /* ===== 1. Inicio: la impresora imprime el titular ===== */
-export function hero(stage, { lines, onLayout, zoom }) {
+export function hero(stage, { lines, onLayout, onFeed, zoom }) {
   const g = new THREE.Group(), N = 120, A = 30, curl = .85, pt = { y: 0, z: 0 }, uni = { map2: { value: null }, uMix: { value: 0 }, uCells: { value: new THREE.Vector2(90, 70) } };
-  let pr, sh, L, slotY, sw, start = null, map = null, textH = 0, seed = (Math.random() * 1e6) | 0, mixAt = 0, box3 = null, amp = 0, lx = 0, ly = 0, headX = 0;
+  let pr, sh, L, slotY, sw, start = null, map = null, textH = 0, seed = (Math.random() * 1e6) | 0, mixAt = 0, box3 = null, amp = 0, lx = 0, ly = 0, headX = 0, lay = null, shown = -1;
   /* reimprimir: el diseño nuevo entra punto por punto, como en medio tono */
   const api = { reprint() { if (uni.uMix.value || !box3) return; const f = seed % FAMILIES.length; do seed = (Math.random() * 1e6) | 0; while (seed % FAMILIES.length === f); uni.map2.value = texture(...box3); uni.uMix.value = .001; } };
 
+  const plan = (w, narrow) => {                                                    // tamaño del titular antes de dibujar
+    const c = document.createElement('canvas').getContext('2d'); c.font = '900 100px "JP Wide"'; const pad = narrow ? .86 : .95;
+    const size = Math.min(...lines.map(t => (w - (narrow ? .5 : .9)) / (c.measureText(t).width / 100)), 1.5); return { pad, size, textH: pad + size * lines.length };
+  };
+  let artY = 0;
   function texture(w, l, narrow) {
     const R = Math.min(2048, Math.round(w * 200)) / w;                          // px por unidad
     return canvasTex(Math.round(w * R), Math.round(l * R), (c, a, b) => {
-      const pad = narrow ? .86 : .95;
+      const { pad, size: S } = plan(w, narrow);
       c.fillStyle = '#fff'; c.fillRect(0, 0, a, b);
-      const y0 = b * (narrow ? .77 : .66);
+      const y0 = artY * R;
       printArt(c, a, b, y0, narrow ? .62 * R : R, seed);
       // barra de control de color y marca de registro, como en un pliego real
       ['#00a0dc', INK.magenta, INK.yellow, '#16181d', INK.green, INK.navy].forEach((k, i) => { c.fillStyle = k; c.fillRect((.22 + i * .2) * R, .26 * R, .2 * R, .13 * R); });
       c.strokeStyle = INK.navy; c.lineWidth = .012 * R;
       const x = a - .32 * R, y = .33 * R, q = .09 * R;
       c.beginPath(); c.arc(x, y, q, 0, 7); c.moveTo(x - q * 1.6, y); c.lineTo(x + q * 1.6, y); c.moveTo(x, y - q * 1.6); c.lineTo(x, y + q * 1.6); c.stroke();
-      const font = s => `900 ${s}px "JP Wide"`; c.font = font(100);
-      const size = Math.min(...lines.map(t => (a - (narrow ? .5 : .9) * R) / c.measureText(t).width * 100), 1.5 * R);
+      const font = s => `900 ${s}px "JP Wide"`, size = S * R;
       c.font = font(size); c.fillStyle = INK.navy; c.textBaseline = 'alphabetic';
       lines.forEach((t, i) => c.fillText(t, (narrow ? .25 : .45) * R, pad * R + size * (.78 + i)));
-      textH = pad + size / R * lines.length;
     });
   }
   /* perfil de la hoja: s = distancia desde la ranura, r = lo que falta hasta la punta */
@@ -83,7 +84,10 @@ export function hero(stage, { lines, onLayout, zoom }) {
       const narrow = w < 7, pw = Math.min(w * (narrow ? .98 : .88), 14), ph = narrow ? .95 : clamp(h * .16, 1.1, 1.6);
       pr = printer(pw, ph); pr.position.set(0, h / 2 - .78 - ph / 2, 0); g.add(pr);
       sw = (pw - Math.min(pw * .12, 1.25) * 2) * .96; slotY = pr.position.y - ph * .1;
-      L = slotY + h / 2 + (narrow ? .2 : .55);
+      L = slotY + h / 2 + (narrow ? .2 : .55); textH = plan(sw, narrow).textH;
+      const m = zoom(.78), x0 = sw / 2 - (narrow ? .25 : .45), y1 = slotY + .24 - textH;   // .24: lo que la curva le come al largo
+      const copy = onLayout({ left: w / 2 - x0 * m, top: h / 2 - y1 * m, width: x0 * 2 * m }) / m; lay = { m, y1, slot: h / 2 - (slotY - .3) * m, top: h / 2 - y1 * m };
+      const K = narrow ? .62 : 1; artY = Math.max(L * (narrow ? .74 : .66), textH + copy + 1.32 * K);
       map?.dispose(); uni.map2.value?.dispose(); uni.map2.value = null; uni.uMix.value = 0; box3 = [sw, L, narrow]; map = texture(sw, L, narrow); uni.uCells.value.set(sw * 11, L * 11);
       const pm = paper(map, { side: THREE.FrontSide, specularIntensity: .04 });
       pm.onBeforeCompile = s => {
@@ -96,12 +100,10 @@ export function hero(stage, { lines, onLayout, zoom }) {
       sh = strip(sw, N, pm, A);
       const b = new THREE.Mesh(sh.geometry, mat(INK.navy, { side: THREE.BackSide, roughness: .6 })); b.frustumCulled = false;
       sh.add(b); g.add(sh);
-      const m = zoom(.78), x0 = sw / 2 - (narrow ? .25 : .45), y1 = slotY + .24 - textH;   // .24: lo que la curva le come al largo
-      onLayout?.({ left: w / 2 - x0 * m, top: h / 2 - y1 * m, width: x0 * 2 * m });
     },
     update(c) {
       start ??= c.t;
-      const T = still ? 1 : clamp((c.t - start - .35) / 2.5), passes = 7, k = T * passes;
+      const T = still ? 1 : clamp((c.t - start - .15) / 2.2), passes = 7, k = T * passes;
       const fed = T >= 1 ? 1 : (Math.floor(k) + ease(clamp((k % 1) * 1.5 - .25))) / passes;
       const len = Math.max(.35, L * fed), hd = pr.userData;
       if (uni.uMix.value) {
@@ -121,7 +123,8 @@ export function hero(stage, { lines, onLayout, zoom }) {
         }
       }
       p.needsUpdate = uv.needsUpdate = true; sh.geometry.computeVertexNormals();
-      stage.classList.toggle('is-printed', T > .72);
+      const gap = Math.max(0, L - len) * lay.m * 100, hide = Math.max(0, lay.slot * 100 - lay.top * 100 + gap);           // el texto sale de la ranura junto con el papel
+      if (gap !== shown) { shown = gap; onFeed(gap, gap ? hide : 0, T >= 1); }
     }
   };
 }
@@ -223,63 +226,6 @@ export function ring(stage, { services, onChange, onOpen }) {
   };
 }
 
-/* ===== 4. Proceso: el mismo rótulo, de la idea a la pared ===== */
-export function process() {
-  const g = new THREE.Group(), api = { step: 0 }, W = 5.6, H = 3.5, lw = 4.5, k = lw / 856; let s = 0;
-  g.add(mesh(new THREE.BoxGeometry(W, H, .1), mat('#fff', { roughness: .6 })));
-  const grid = canvasTex(1120, 700, (c, w, h) => {
-    c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.strokeStyle = '#cfe3f2'; c.lineWidth = 2;
-    for (let i = 0; i <= w; i += 35) { c.globalAlpha = i % 175 ? .5 : 1; c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); }
-  });
-  g.add(plane(W, H, new THREE.MeshStandardMaterial({ map: grid, roughness: .7 }), 0, 0, .052));
-
-  // paso 1: trazos vectoriales que el lápiz va dibujando
-  const paths = logoShapes().flatMap(({ shape }) => [shape, ...shape.holes].map(q => q.getPoints().map(v => new V(v.x * k, v.y * k, .075))));
-  const lineM = new THREE.MeshBasicMaterial({ color: INK.magenta }), lines = new THREE.Group(), tubes = []; let total = 0;
-  for (const p of paths) {
-    const c = new THREE.CatmullRomCurve3(p, true, 'catmullrom', .1), l = c.getLength();
-    const m = new THREE.Mesh(new THREE.TubeGeometry(c, Math.min(220, p.length * 3), .016, 5, true), lineM);
-    tubes.push({ m, c, a: total, l, n: m.geometry.index.count }); total += l; lines.add(m);
-  }
-  const nodes = paths.filter(p => new THREE.Box3().setFromPoints(p).getSize(new V()).x > .3).flatMap(p => p.filter((_, i) => i % Math.ceil(p.length / 7) === 0)), M = new THREE.Matrix4();
-  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(.075, .075, .03), mat(INK.blue), nodes.length);
-  nodes.forEach((v, i) => im.setMatrixAt(i, M.makeTranslation(v.x, v.y, v.z))); lines.add(im); g.add(lines);
-  const pen = group(cyl(.11, 1.7, mat(INK.navy, { roughness: .3 }), 0, 1.25, 0), cyl(.11, .34, alu(), 0, .24, 0, .012), cyl(.114, .14, mat(INK.yellow), 0, .7, 0));
-  pen.rotation.set(.75, 0, -.6); const penH = group(pen); g.add(penH);
-
-  // paso 2: la tinta cubre el tablero
-  const ink = canvasTex(1600, 1000, (c, w, h) => { c.fillStyle = INK.blue; c.fillRect(0, 0, w, h); halftone(c, 0, h * .3, w, h * .7, '#1f86c2', 30); drawLogo(c, w / 2, h / 2, w * lw / W); });
-  const inkG = new THREE.PlaneGeometry(1, H); inkG.translate(.5, 0, 0);
-  const printed = mesh(inkG, paper(ink), -W / 2, 0, .058); g.add(printed);
-  const bar = group(box(.55, H + .9, .5, mat(INK.yellow), 0, 0, 0, .08), box(.57, .4, .52, mat(INK.navy), 0, H / 2 + .1, 0, .06), box(.57, .4, .52, mat(INK.navy), 0, -H / 2 - .1, 0, .06)); g.add(bar);
-
-  // paso 3: letras con volumen y luz, tablero fijado a la pared
-  const l3 = logo3D(lw, { depth: 60, halo: '#fff3c4' }); l3.position.z = .07; g.add(l3);
-  const bolts = [];
-  for (const x of [-1, 1]) for (const y of [-1, 1]) { const b = cyl(.09, .16, steel(), x * (W / 2 - .22), y * (H / 2 - .22), .1); b.rotation.x = Math.PI / 2; bolts.push(b); g.add(b); }
-  const lamps = [-1.6, 1.6].map(x => { const a = group(rod([0, 0, -.1], [0, .35, .75], .035, steel()), put(box(.5, .16, .26, mat(INK.yellow)), 0, .34, .82, .5)); a.position.set(x, H / 2, 0); g.add(a); return a; });
-  return {
-    group: g, size: [7, 5], api,
-    update(c) {
-      s = still ? api.step : damp(s, api.step, 2.6, c.dt); if (Math.abs(s - api.step) < .002) s = api.step;
-      const d = s < .02 && !still ? clamp((c.t * .16) % 1.4) : 1, ip = ease(clamp(s * 1.15 - .05)), up = ease(clamp(s - 1)), turn = ease(clamp(s / 2));
-      let tip = null;
-      for (const q of tubes) {
-        const f = clamp((d * total - q.a) / q.l); q.m.visible = f > 0;
-        q.m.geometry.setDrawRange(0, Math.floor(q.n * f / 30) * 30);
-        if (f > 0 && f < 1) tip = q.c.getPointAt(f);
-      }
-      lines.visible = ip < .99; penH.visible = s < .6; if (tip) penH.position.lerp(tip, .35); penH.position.z = .1 + s * 6;
-      printed.visible = ip > .001; printed.scale.x = Math.max(.001, W * ip); ink.repeat.x = Math.max(.001, ip);
-      bar.visible = s > .01 && ip < .995; bar.scale.setScalar(Math.max(.001, clamp((1 - ip) * 9))); bar.position.set(-W / 2 - .6 + (W + 1.2) * ip, 0, .45 + clamp(s - 1) * 6 + clamp(.15 - s) * 12);
-      l3.visible = up > .001; l3.scale.z = Math.max(.001, up); l3.userData.glow(up * (.5 + c.night * .4));
-      bolts.forEach((b, i) => { const q = out(clamp(s * 2 - 2 - i * .15)); b.visible = q > 0; b.position.z = .1 + (1 - q) * 3; b.rotation.y = q * 9; });
-      lamps.forEach(l => l.scale.setScalar(Math.max(.001, up)));
-      g.rotation.set(-.38 * (1 - turn) - c.my * .06, -.42 + turn * .22 + c.mx * .1, .05 * (1 - turn));
-    }
-  };
-}
-
 /* ===== 5. Honduras en relieve: láminas recortadas por curvas de nivel ===== */
 export function honduras() {
   const g = new THREE.Group(), inner = new THREE.Group(), base = .3; g.add(inner); let k = still ? 1.25 : 0;
@@ -338,54 +284,6 @@ export function twelve(stage, { colors }) {
       k = still ? .5 : damp(k, .35 + c.vis * .35 + hov * .6, 3, c.dt);
       layers.forEach((m, i) => { const z = i - (layers.length - 1) / 2; m.position.set(z * .088 * k, z * -.064 * k, z * .24 * k); });
       g.rotation.set(.16 - c.my * .15, -.5 + c.mx * .25, 0);
-    }
-  };
-}
-
-/* ===== 7. Lona a la medida: se estira desde las esquinas ===== */
-export function measure(stage, { onSize }) {
-  const g = new THREE.Group(), U = 1.25, NX = 36, NY = 20, M = new THREE.Matrix4();
-  let W = 9, H = 6, w = 3, h = 1.8, tw = 3, th = 1.8, kick = 0, last = 0, touched = false, on = false, pic = null;
-  const tex = new THREE.TextureLoader().load(IMG + 'story-printer.webp', () => { pic = true; last = 0; }); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  const geo = new THREE.PlaneGeometry(1, 1, NX, NY), base = geo.attributes.position.array.slice();
-  const cloth = mesh(geo, paper(tex)); cloth.frustumCulled = false; g.add(cloth);
-  const eye = new THREE.InstancedMesh(new THREE.TorusGeometry(.055, .022, 8, 18), steel(), 60); eye.castShadow = true; eye.frustumCulled = false; g.add(eye);
-  const handles = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, y]) => { const m = mesh(new THREE.SphereGeometry(.17, 24, 16), mat(INK.magenta, { roughness: .25 })); g.add(m); return { m, x, y }; });
-  const bars = [...Array(6)].map(() => { const b = mesh(new THREE.BoxGeometry(1, 1, .03), mat(INK.navy)); g.add(b); return b; });
-  const lim = () => [Math.min(W * .84, W - 1.3) / U, H / U * .74];
-  function set(a, b) { const [mw, mh] = lim(); tw = clamp(a, .8, mw); th = clamp(b, .6, mh); }
-  const hit = e => { const r = stage.getBoundingClientRect(); return [Math.abs(e.clientX - r.left - r.width / 2) / 100, Math.abs(e.clientY - r.top - r.height / 2) / 100]; };
-  const near = ([x, y]) => Math.hypot(x - w * U / 2, y - h * U / 2) < .6;
-  stage.addEventListener('pointerdown', e => { if (!near(hit(e))) return; on = touched = true; stage.setPointerCapture(e.pointerId); stage.classList.add('is-grabbing'); e.preventDefault(); });
-  stage.addEventListener('touchstart', e => { if (on) e.preventDefault(); }, { passive: false });
-  stage.addEventListener('pointermove', e => { const q = hit(e); if (on) set(q[0] * 2 / U, q[1] * 2 / U); else stage.classList.toggle('is-handle', near(q)); });
-  const up = () => { on = false; stage.classList.remove('is-grabbing'); };
-  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
-  const api = { nudge(dx, dy) { touched = true; set(tw + dx, th + dy); } };
-  return {
-    group: g, size: null, api,
-    layout(a, b) { W = a; H = b; if (touched) set(tw, th); },
-    update(c) {
-      if (!touched) { const [mw, mh] = lim(), q = still ? 1 : ease(clamp(c.vis * 1.4 - .2)); tw = mw * (.4 + .52 * q); th = Math.min(mh * (.5 + .4 * q), tw * .62); }
-      const pw = w; w = still ? tw : damp(w, tw, 12, c.dt); h = still ? th : damp(h, th, 12, c.dt); kick = damp(kick, clamp(Math.abs(w - pw) * 14), 3, c.dt);
-      const X = w * U, Y = h * U, p = geo.attributes.position;
-      for (let i = 0; i < p.count; i++) {
-        const x = base[i * 3], y = base[i * 3 + 1], e = (1 - 4 * x * x) * (1 - 4 * y * y);
-        p.setXYZ(i, x * X, y * Y, .12 + e * (.1 + (still ? 0 : Math.sin(x * 9 + c.t * 2.2) * .03 + Math.sin(y * 8 - c.t * 3 + x * 6) * (.02 + kick * .16))));
-      }
-      p.needsUpdate = true; geo.computeVertexNormals();
-      if (pic && Math.abs(X / Y - last) > .002) { last = X / Y; cover(tex, last); }
-      let n = 0; const nx = Math.max(2, Math.round(X / .8)), ny = Math.max(1, Math.round(Y / .8)), eyeAt = (x, y) => { if (n < 60) eye.setMatrixAt(n++, M.makeTranslation(x, y, .16)); };
-      for (const s of [-1, 1]) {
-        for (let i = 0; i <= nx; i++) eyeAt((i / nx - .5) * (X - .26), s * (Y / 2 - .13));
-        for (let i = 1; i < ny; i++) eyeAt(s * (X / 2 - .13), (i / ny - .5) * (Y - .26));
-      }
-      eye.count = n; eye.instanceMatrix.needsUpdate = true;
-      handles.forEach(q => { q.m.position.set(q.x * X / 2, q.y * Y / 2, .2); q.m.scale.setScalar(on ? 1.25 : 1); });
-      const o = .34, T = .035;
-      [[0, Y / 2 + o, X, T], [-X / 2, Y / 2 + o, T, .26], [X / 2, Y / 2 + o, T, .26], [-X / 2 - o, 0, T, Y], [-X / 2 - o, Y / 2, .26, T], [-X / 2 - o, -Y / 2, .26, T]]
-        .forEach(([x, y, a, b], i) => { bars[i].position.set(x, y, .05); bars[i].scale.set(a, b, 1); });
-      onSize(w, h, X, Y, o);
     }
   };
 }
@@ -530,21 +428,6 @@ export function swatches() {
   const s = cyl(.09, .55, steel(), 0, 0, .2); s.rotation.x = Math.PI / 2; piv.add(s); piv.position.set(0, -1.35, 0); g.add(piv);
   return { group: g, size: [4.8, 3.6], update(c) { k = still ? 1 : damp(k, clamp(c.vis * 1.8 - .2), 3, c.dt); all.forEach((h, i) => { h.rotation.z = -(i - (cs.length - 1) / 2) * (.225 + (still ? 0 : Math.sin(c.t * .8) * .012)) * k; }); g.rotation.set(-.25 - c.my * .1, -.2 + c.mx * .2, 0); } };
 }
-
-/* ===== Tinta líquida: metabolas que se mezclan y siguen al cursor ===== */
-export function ink(stage) {
-  const small = innerWidth < 720, m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .12, clearcoat: 1, clearcoatRoughness: .04 }), mc = new MarchingCubes(small ? 30 : 46, m, false, true, small ? 16000 : 40000), g = group(mc);
-  mc.castShadow = true; mc.receiveShadow = false; mc.frustumCulled = false; mc.isolation = 60; mc.scale.setScalar(2.5);
-  const cs = ['#00a0dc', '#de087c', '#ffe100', '#96be2a', '#062f5e', '#de087c', '#00a0dc', '#ffe100'].map(c => new THREE.Color(c)); let hx = .5, hy = .5, skip = 0;
-  return { group: g, size: [5, 4.6], update(c) {
-    const s = g.parent.scale.x || 1, inside = Math.abs(c.wx) < 3.2 * s && Math.abs(c.wy) < 2.8 * s; hx = damp(hx, inside ? clamp(.5 + c.wx / s / 5, .2, .8) : .5, 4, c.dt); hy = damp(hy, inside ? clamp(.5 + c.wy / s / 5, .2, .8) : .5, 4, c.dt);
-    if (small && skip++ % 2) return; const t = still ? 2 : c.t * .55; mc.reset();
-    cs.forEach((k, i) => { const a = t * (.6 + i * .09) + i * 2.1, r = .13 + .13 * (.5 + .5 * Math.sin(t * .8 + i * 1.7)), q = i === 0 ? 1 : 0; mc.addBall(q ? hx : .5 + Math.cos(a) * r * 1.35 + (hx - .5) * .35, q ? hy : .5 + Math.sin(a * 1.13) * r * 1.25 + (hy - .5) * .35, .5 + Math.sin(a * .7 + i) * .09, .3 + (i % 3) * .13, 12, k); });
-    mc.update(); g.rotation.y = c.mx * .2;
-  } };
-}
-
-export const city = stage => cityScene(stage, { dragger, still });
 
 /* ===== Contacto: tarjeta de presentación con los datos reales ===== */
 export function card(stage, { phone, email }) {

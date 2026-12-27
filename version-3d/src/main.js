@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import Lenis from 'lenis';
 import * as S from './scenes.js';
+import { process, measure, ink } from './stages.js';
+import { film, CUES } from './film.js';
 import { clamp, damp, setAniso, INK } from './kit.js';
 import { studio, softShadows } from './proc.js';
 import { servicePage } from './service-page.js';
@@ -23,7 +25,7 @@ function wall(hex) {
   return { bg: '#' + c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join(''), ink: white ? '#ffffff' : INK.navy };
 }
 function paint(el, hex) {
-  const w = wall(hex);
+  const w = wall(hex); if (el.id === 'servicios') root.style.setProperty('--svc', w.bg);
   el.style.setProperty('--c', w.bg); el.style.setProperty('--day-ink', w.ink);
   el.style.setProperty('--day-inv', w.ink === '#ffffff' ? INK.navy : '#ffffff');
   let n = el.nextElementSibling || (el.parentElement.tagName === 'MAIN' && $('footer.foot')); if (n && n.matches?.('section,footer')) n.style.setProperty('--prev', w.bg);
@@ -54,6 +56,7 @@ function boot() {
   key.shadow.bias = -.0011; key.shadow.normalBias = .035;
   // la "pared": solo se ven las sombras, el color lo pone cada sección en CSS
   shade = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), new THREE.ShadowMaterial({ color: '#03152b', opacity: .3, depthWrite: false }));
+  shade.material.defines = innerWidth < 720 ? { JP_S: 20, JP_B: 12 } : { JP_S: 40, JP_B: 18 };   // la pared pide sombras sin grano
   shade.position.z = -1.5; shade.receiveShadow = true; shade.renderOrder = -10;
   scene.add(key, key.target, shade);
   return true;
@@ -108,8 +111,9 @@ function frame(ms) {
   key.color.copy(DAY).lerp(NIGHT, night); shade.material.opacity = .3 + .25 * night;
   camera.position.x = mouse.x * .5; camera.position.y = mouse.y * .3; camera.lookAt(0, 0, 0);
   const wx = mouse.tx * vw * PX / 2, wy = mouse.ty * vh * PX / 2; wipeTick(dt);
+  let shot = null;
   for (const s of stages) {
-    const r = s.el.getBoundingClientRect(), on = r.width > 0 && r.bottom > -vh * .35 && r.top < vh * 1.35;
+    const r = s.el.getBoundingClientRect(), on = r.width > 0 && r.bottom > -vh * .14 && r.top < vh * 1.14;
     if (!on) { if (s.def) s.group.visible = false; continue; }
     s.build(); s.group.visible = true;
     const w = r.width * PX, h = r.height * PX, cy = r.top + r.height / 2;
@@ -117,8 +121,9 @@ function frame(ms) {
     if (s.def.size) s.group.scale.setScalar(Math.min(w / s.def.size[0], h / s.def.size[1]));
     s.group.position.set((r.left + r.width / 2 - vw / 2) * PX, -(cy - vh / 2) * PX, 0);
     s.def.update({ t, dt, night, wx: wx - s.group.position.x, wy: wy - s.group.position.y, mx: mouse.x, my: mouse.y, vis: clamp(1 - Math.abs(cy - vh / 2) / (vh * .5 + r.height * .3)), p: clamp((vh - r.top) / (vh + r.height)) });
+    if (s.def.film && r.bottom > 0 && r.top < vh) shot = [s.def, r];
   }
-  renderer.render(scene, camera);
+  renderer.render(scene, camera); if (shot) shot[0].render(renderer, shot[1], vw, vh);
   // si el equipo no alcanza, baja la resolución antes que la fluidez
   if (t > 6 && dt < .05) {
     slow += dt;
@@ -167,7 +172,8 @@ function homePage() {
   apis.hero = mount(st('hero'), S.hero, {
     lines: small ? ['Expertos', 'en lo que', 'hacemos.'] : ['Expertos en', 'lo que hacemos.'],
     zoom: z => { const D = innerHeight * PX / 2 / Math.tan(FOV * Math.PI / 360); return D / (D - z); },
-    onLayout(o) { const c = $('#inicio').style; c.setProperty('--x', o.left * 100 + 'px'); c.setProperty('--y', o.top * 100 + 'px'); c.setProperty('--w', o.width * 100 + 'px'); }
+    onLayout(o) { const c = $('#inicio').style; c.setProperty('--x', o.left * 100 + 'px'); c.setProperty('--y', o.top * 100 + 'px'); c.setProperty('--w', o.width * 100 + 'px'); const h = $('#heroCopy').offsetHeight; c.setProperty('--need', Math.round(o.top * 100 + h + 250) + 'px'); return h * PX; },
+    onFeed(gap, hide, done) { const s = $('#heroCopy').style; s.transform = gap ? `translateY(${-gap}px)` : ''; s.clipPath = gap ? `inset(${hide}px -40px -40px -40px)` : ''; $('#inicio').classList.add('is-live'); $('#inicio').classList.toggle('is-printed', done); }
   });
   mount(st('ribbon'), S.ribbon, { words: ['Gran formato', 'Lonas', 'Viniles', 'Canvas', 'Offset', 'Letras encajueladas', 'Estructuras metálicas', 'Mueblería', 'Acrílicos', 'Centro de copiado', 'Display publicitario', 'Promocionales'] });
 
@@ -209,24 +215,27 @@ function homePage() {
   });
 
   // proceso
-  const steps = $$('#steps li'); let cur = 0; apis.process = mount(st('process'), S.process);
+  const steps = $$('#steps li'); let cur = 0; apis.process = mount(st('process'), process, { still });
   const step = i => {
     cur = (i + 3) % 3; if (api('process')) api('process').step = cur;
     steps.forEach((l, k) => { l.classList.toggle('is-on', k === cur); $('button', l).setAttribute('aria-expanded', k === cur); });
   };
-  steps.forEach((l, i) => $('button', l).addEventListener('click', () => step(i))); on('step', d => step(cur + d));
+  let auto = !still; const hand = f => { auto = false; f(); };
+  steps.forEach((l, i) => $('button', l).addEventListener('click', () => hand(() => step(i)))); on('step', d => hand(() => step(cur + d)));
+  // la primera vez se cuenta sola: idea, impresión, pared
+  if (auto) new IntersectionObserver((e, o) => { if (!e[0].isIntersecting) return; o.disconnect(); setTimeout(() => auto && step(1), 6200); setTimeout(() => auto && step(2), 12200); }, { threshold: .6 }).observe(st('process'));
 
   mount(st('honduras'), S.honduras);
   mount(st('twelve'), S.twelve, { colors: services.map(s => s.color) }); $('[data-count]').textContent = services.length;
 
   // a la medida
   const ow = $('#sizeW'), oh = $('#sizeH'); let shown = '';
-  apis.measure = mount(st('measure'), S.measure, {
-    onSize(w, h, X, Y, o) {
-      const k = [w.toFixed(2), h.toFixed(2), X.toFixed(2)].join(); if (k === shown) return; shown = k;
+  apis.measure = mount(st('measure'), measure, { still,
+    onSize(w, h, x, top, left, y) {
+      const k = [w, h, x, top, left].map(v => v.toFixed(2)).join(); if (k === shown) return; shown = k;
       ow.textContent = w.toFixed(2) + ' m'; oh.textContent = h.toFixed(2) + ' m';
-      ow.style.transform = `translate(-50%,-50%) translateY(${-(Y / 2 + o) * 100 - 22}px)`;
-      oh.style.transform = `translate(-50%,-50%) translateX(${-(X / 2 + o) * 100 - 20}px) rotate(-90deg)`;
+      ow.style.transform = `translate(-50%,-50%) translate(${x * 100}px,${-top * 100 - 18}px)`;
+      oh.style.transform = `translate(-50%,-50%) translate(${left * 100 - 18}px,${-y * 100}px) rotate(-90deg)`;
     }
   });
   keys(st('measure'), (x, y, k) => { if (k === 'Enter') return false; api('measure')?.nudge(x * .1, y * .1); });
@@ -261,7 +270,18 @@ function homePage() {
     try { await navigator.clipboard.writeText(v); toast(`Copiado: ${v}`); } catch { toast('No se pudo copiar'); }
   }));
 
-  mount(st('city'), S.city); mount(st('loupe'), S.loupe); mount(st('watch'), S.watch); mount(st('swatches'), S.swatches); mount(st('ink'), S.ink);
+  
+  // la toma: rótulo con la categoría que se está viendo
+  const cap = $('#filmCap'), ticks = $('#filmTicks'), pause = $('#filmPause');
+  ticks.innerHTML = CUES.map(([id], i) => `<button type="button" data-i="${i}" aria-label="${esc(services[indexOf(id)].title)}"></button>`).join('');
+  apis.film = mount(st('film'), film, { still, get env() { return scene.environment; }, onCue(i) {
+    cap.classList.toggle('is-on', i >= 0); $$('button', ticks).forEach((b, k) => b.classList.toggle('is-on', k === i)); if (i < 0) return;
+    const s = services[indexOf(CUES[i][0])]; cap.href = svcUrl(s.id); cap.innerHTML = `<strong>${esc(s.title)}</strong><span>${esc(s.sub)}</span>`; cap.style.setProperty('--tag', s.color); cap.getAnimations().forEach(a => a.cancel()); if (!still) cap.animate([{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' });
+  } });
+  ticks.addEventListener('click', e => { const b = e.target.closest('button'); if (b) api('film')?.seek(+b.dataset.i); });
+  const paused = p => { pause.classList.toggle('is-paused', p); pause.setAttribute('aria-label', p ? 'Reproducir' : 'Pausar'); }; paused(still);
+  pause.addEventListener('click', () => { if (api('film')) paused(!api('film').toggle()); });
+  mount(st('loupe'), S.loupe); mount(st('watch'), S.watch); mount(st('swatches'), S.swatches); mount(st('ink'), ink, { still });
   mount(st('card'), S.card, { phone: config.phoneLabel, email: config.email });
 
   // sección activa en el menú

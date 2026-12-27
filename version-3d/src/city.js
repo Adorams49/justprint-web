@@ -1,7 +1,7 @@
 /* Ciudad procedural: manzanas, edificios, vallas, lonas, palmeras y tráfico salen de una semilla.
    Todo se junta en pocas mallas (una por material) para que sea ligera. */
 import * as THREE from 'three';
-import { INK, mat, box, mesh, canvasTex, art, logo3D, clamp, damp } from './kit.js';
+import { INK, mat, box, mesh, canvasTex, art, logo3D, clamp } from './kit.js';
 import { rng, fbm, noise } from './proc.js';
 
 /* acumula caras y arma una sola geometría */
@@ -37,13 +37,14 @@ function facade(style, u) {
   return new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: '#fff', emissiveIntensity: 0, vertexColors: true, roughness: .55 });
 }
 
-export function buildCity(seed, small) {
-  const u = rng(seed), g = new THREE.Group(), NX = small ? 5 : 7, NZ = small ? 4 : 5, B = 1.5, S = .62, P = B + S, W = NX * P + S, D = NZ * P + S;
+/* reserve: manzanas apartadas ('empty', 'plaza' o 'park') · skip: calles sin tráfico */
+export function buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: withSlab = true, skip = { x: [], z: [] } } = {}) {
+  const u = rng(seed), g = new THREE.Group(), B = 1.5, S = .62, P = B + S, W = NX * P + S, D = NZ * P + S;
   const fac = [0, 1, 2, 3].map(i => facade(i, u)), walls = fac.map(() => new Bucket()), plain = new Bucket(), dark = new Bucket(), signs = [...Array(6)].map(() => new Bucket()), glow = new Bucket();
   const col = h => new THREE.Color(h), WHITE = col('#ffffff'), tint = ['#ffffff', '#ffffff', '#eaf4fb', '#fdf3d8', '#fbe3ee', '#e9f3d3', '#d5ebf8'].map(col), acc = [INK.magenta, INK.yellow, INK.blue, INK.green, '#f58220', INK.navy].map(col), grey = col('#b9c7d4'), walk = col('#dfe8ef'), grass = col('#a9cf4a');
   const X = i => -W / 2 + S + B / 2 + i * P, Z = j => -D / 2 + S + B / 2 + j * P;
   // base: una maqueta sobre tablero
-  const slab = box(W + .3, .34, D + .3, mat('#ffffff', { roughness: .5 }), 0, -.19, 0, .08), road = mesh(new THREE.PlaneGeometry(W, D), mat('#33475e', { roughness: .85 }), 0, .001, 0); road.rotation.x = -Math.PI / 2; road.castShadow = false; g.add(slab, road);
+  const slab = box(W + .3, .34, D + .3, mat('#ffffff', { roughness: .5 }), 0, -.19, 0, .08), road = mesh(new THREE.PlaneGeometry(W, D), mat('#33475e', { roughness: .85 }), 0, .001, 0); road.rotation.x = -Math.PI / 2; road.castShadow = false; g.add(road); if (withSlab) g.add(slab);
   const line = col('#f4f7fa');
   for (let i = 0; i <= NX; i++) for (let k = -D / 2 + .15; k < D / 2; k += .42) plain.quad([-W / 2 + S / 2 + i * P - .015, .004, k + .2], [.03, 0, 0], [0, 0, -.2], undefined, line);
   for (let j = 0; j <= NZ; j++) for (let k = -W / 2 + .15; k < W / 2; k += .42) plain.quad([k, .004, -D / 2 + S / 2 + j * P + .015], [.2, 0, 0], [0, 0, -.03], undefined, line);
@@ -79,9 +80,10 @@ export function buildCity(seed, small) {
   }
   for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) {
     const x = X(i), z = Z(j), dx = (i - (NX - 1) / 2) / NX, dz = (j - (NZ - 1) / 2) / NZ, core = Math.exp(-(dx * dx * 9 + (dz + .12) * (dz + .12) * 9)), dense = noise(i * 1.3, j * 1.3, seed % 991);
-    const park = (dense < .23 && core < .8) || (i === NX - 1 && j === NZ - 1);
+    const kind = reserve[i + ',' + j], park = kind ? kind === 'park' : dense < .2 && core < .8;
     plain.box(x, 0, z, B, .05, B, park ? grass : walk);
     lamps.push([x + B / 2 - .06, z + B / 2 - .06]);
+    if (kind === 'empty' || kind === 'plaza') { if (kind === 'plaza') for (const [a, b] of [[-.66, -.66], [.66, -.66]]) palms.push([x + a, z + b, .7]); continue; }
     if (park) { for (let k = 0; k < 6; k++) (u() < .55 ? palms : trees).push([x + u.in(-.6, .6), z + u.in(-.6, .6), u.in(.75, 1.25)]); plain.box(x, .05, z, .5, .03, .5, col('#8fd0f0')); continue; }
     const H = f => Math.max(.35, (.35 + core * 2.9 * u.in(.55, 1.1)) * f) * (1 - (j / NZ) * .42), q = u();
     if (q < .38) building(x, z, 1.24, 1.2, H(1)); else if (q < .7) { building(x - .33, z, .6, 1.22, H(1.1)); building(x + .33, z, .6, 1.22, H(.72)); }
@@ -112,40 +114,26 @@ export function buildCity(seed, small) {
 
   // tráfico: camionetas rotuladas y carros siguen las calles
   const cars = [], paints = ['#ffffff', INK.yellow, INK.magenta, INK.blue, INK.green, '#f58220', '#ffffff'], tire = mat('#15181c'), glass = mat('#0c1a2c', { roughness: .1 }), lampsM = new THREE.MeshBasicMaterial({ color: '#fff7d6' });
-  for (let i = 0; i < (small ? 9 : 18); i++) {
+  for (let i = 0; i < (small ? 10 : 18); i++) {
     const van = i % 3 === 0, o = new THREE.Group(), l = van ? .42 : .34, h = van ? .2 : .1, p = mat(paints[i % 7], { roughness: .3 });
     if (van) { const a = new THREE.MeshStandardMaterial({ map: art(1.9, i % 6, .4), roughness: .4 }); o.add(mesh(new THREE.BoxGeometry(l * .72, h, .19), [p, p, p, p, a, a], -.05, .15, 0), box(l * .3, h * .72, .18, p, l * .34, .122, 0, .025), box(.05, .07, .165, glass, l * .43, .155, 0, .01)); }
     else o.add(box(l, h, .17, p, 0, .09, 0, .035), box(l * .52, .075, .15, glass, -.02, .165, 0, .03));
-    for (const x of [-.3, .3]) o.add(box(.075, .075, .2, tire, x * l, .042, 0, .03));
+    for (const x of [-.3, .3]) { const w = box(.075, .075, .2, tire, x * l, .042, 0, .03); w.castShadow = false; o.add(w); }
     for (const z of [-.055, .055]) o.add(mesh(new THREE.SphereGeometry(.014, 8, 6), lampsM, l / 2 + (van ? .015 : 0), .1, z));
-    const alongX = i % 2 === 0, lane = u.int(0, alongX ? NZ : NX), dir = u() < .5 ? 1 : -1, L = alongX ? W : D;
+    const alongX = i % 2 === 0, free = [...Array((alongX ? NZ : NX) + 1).keys()].filter(l => !(alongX ? skip.x : skip.z).includes(l)), lane = u.pick(free), dir = u() < .5 ? 1 : -1, L = alongX ? W : D;
     g.add(o); cars.push({ o, alongX, dir, L, at: u() * L, v: u.in(.35, .7), c: (alongX ? -D : -W) / 2 + S / 2 + lane * P });
   }
   const size = new THREE.Vector2(W, D);
   return {
-    group: g, size,
+    group: g, size, tallest,
     tick(t, dt, night) {
       for (const c of cars) {
         c.at = (c.at + c.v * dt) % c.L; const q = (c.at - c.L / 2) * c.dir, side = c.dir * .14, e = clamp((c.L / 2 - Math.abs(q)) * 5);
         c.o.position.set(c.alongX ? q : c.c - side, .005, c.alongX ? c.c + side : q); c.o.rotation.y = c.alongX ? (c.dir > 0 ? 0 : Math.PI) : (c.dir > 0 ? -Math.PI / 2 : Math.PI / 2); c.o.scale.setScalar(Math.max(.001, e));
       }
-      fac.forEach(m => { m.emissiveIntensity = night * 1.15; }); signM.forEach(m => { m.emissiveIntensity = night * .62; }); shop.emissiveIntensity = night * .8;
+      fac.forEach(m => { m.emissiveIntensity = night * 1.7; }); signM.forEach(m => { m.emissiveIntensity = night * .62; }); shop.emissiveIntensity = night * .8;
       pool.opacity = night * .55; bulb.color.set('#dfe6ec').lerp(new THREE.Color('#ffe9b0'), night); logo.userData.glow(.35 + night * .65);
     }
   };
 }
 
-/* escena: la maqueta se gira arrastrando */
-export function city(stage, { dragger, still }) {
-  const g = new THREE.Group(), small = innerWidth < 720, c = buildCity((Math.random() * 1e9) | 0, small); let r = -.62, to = -.62, up = 0; g.add(c.group);
-  dragger(stage, { onMove(dx) { to += dx * .005; }, onEnd(v) { to += v * .35; } });
-  const diag = c.size.x * .82 + c.size.y * .57;
-  return {
-    group: g, size: [diag * 1.06, diag * (small ? .82 : .6)],
-    update(q) {
-      up = still ? 1 : damp(up, q.vis > .12 ? 1 : up, 2, q.dt); r = damp(r, to, 7, q.dt);
-      c.group.rotation.y = r + (still ? 0 : (q.p - .5) * -.35 + q.mx * .05); g.rotation.x = .56 - q.my * .04; c.group.position.y = -.35; c.group.scale.y = Math.max(.02, 1 - Math.pow(1 - up, 3));
-      c.tick(q.t, still ? 0 : q.dt, q.night);
-    }
-  };
-}

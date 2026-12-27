@@ -60,21 +60,23 @@ const P = {
     return g;
   },
   canvas() {
-    const tex = canvasTex(1280, 900, (c, w, h) => {
+    const W = 1100, H = 700, tex = canvasTex(W * 2, H * 2, (c, w, h) => {
       const s = c.createLinearGradient(0, 0, 0, h * .7); s.addColorStop(0, '#2b2a78'); s.addColorStop(.45, '#e0417a'); s.addColorStop(.8, '#ff9d3c'); s.addColorStop(1, '#ffe08a');
-      c.fillStyle = s; c.fillRect(0, 0, w, h); c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(w * .56, h * .47, h * .12, 0, 7); c.fill();
-      ['#8a2f86', '#54287f', '#2a2166', '#0f1d4a'].forEach((k, i) => {
-        c.fillStyle = k; c.beginPath(); c.moveTo(0, h);
-        for (let x = 0; x <= w; x += 16) c.lineTo(x, h * (.52 + i * .12) - Math.abs(Math.sin(x * .0042 * (1 + i * .35) + i * 2)) * h * (.2 - i * .035) - Math.sin(x * .021 + i) * 8);
-        c.lineTo(w, h); c.fill();
-      });
+      c.fillStyle = s; c.fillRect(0, 0, w, h); c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(w * .53, h * .45, h * .13, 0, 7); c.fill();
+      ['#8a2f86', '#54287f', '#2a2166', '#0f1d4a'].forEach((k, i) => { c.fillStyle = k; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 12) c.lineTo(x, h * (.52 + i * .12) - Math.abs(Math.sin(x * .0025 * (1 + i * .35) + i * 2)) * h * (.2 - i * .035) - Math.sin(x * .013 + i) * 12); c.lineTo(w, h); c.fill(); });
     });
-    const g = new THREE.Group();
-    [[-1.42, 2.3], [0, 3], [1.42, 2.3]].forEach(([x, h]) => {
-      const m = tex.clone(); m.repeat.set(1.28 / 4.1, h / 3); m.offset.set((x + 2.05 - .64) / 4.1, (1 - h / 3) / 2); m.needsUpdate = true;
-      const b = mesh(new THREE.BoxGeometry(1.28, h, .16), [...Array(4).fill(mat('#f3efe8')), canvasCloth(m), wood()], x, 1.85, 0);
-      g.add(b, rod([x - .4, 0, .3], [x - .12, 3.1, -.15], .04, wood()), rod([x + .4, 0, .3], [x + .12, 3.1, -.15], .04, wood()), box(1, .07, .3, wood(), x, 1.85 - h / 2 - .04, .05));
+    const g = new THREE.Group(), wall = mat('#f3ead9', { roughness: .9 }), LW = 3.5, LH = 2.0, D = .15;
+    g.add(box(4.1, 3.3, .14, wall, 0, 1.65, -.72, .03), box(4.1, .16, .06, mat('#fff'), 0, .1, -.62, .015), box(4.1, .05, 1.7, wood(), 0, .025, .1, .015));
+    [[-1.2, .98, 1.55], [0, 1.18, 2.0], [1.2, .98, 1.55]].forEach(([x, w, h]) => {                      // la imagen da vuelta en los cantos, como un canvas real
+      const part = (u0, u1, v0, v1) => { const m = tex.clone(); m.repeat.set(u1 - u0, v1 - v0); m.offset.set(u0, v0); m.needsUpdate = true; return canvasCloth(m); };
+      const l = (x - w / 2 + LW / 2) / LW, r = (x + w / 2 + LW / 2) / LW, b = (LH - h) / 2 / LH, t = 1 - b, e = .02, c = mesh(new THREE.BoxGeometry(w, h, D), [part(r - e, r, b, t), part(l, l + e, b, t), part(l, r, t - e, t), part(l, r, b, b + e), part(l, r, b, t), mat('#fff')], x, 2.02, -.65 + D / 2 + .02);
+      g.add(c);
     });
+    g.add(rod([-1.7, 3.2, -.2], [1.7, 3.2, -.2], .025, mat('#1b2836'))); for (const x of [-1.2, 0, 1.2]) g.add(put(cyl(.07, .2, mat('#1b2836'), 0, 0, 0, .09), x, 3.12, -.22, .7), rod([x, 3.2, -.2], [x, 3.2, -.62], .018, mat('#1b2836')));
+    // sofá bajo y planta
+    const sofa = mat('#35a2db', { roughness: .95 }), leg = wood(); g.add(box(2.2, .26, .72, sofa, -.35, .3, .1, .1), box(2.2, .42, .2, sofa, -.35, .52, -.2, .09), box(.22, .42, .74, sofa, -1.42, .38, .1, .09), box(.22, .42, .74, sofa, .72, .38, .1, .09));
+    for (const x of [-1.35, .65]) for (const z of [-.15, .38]) g.add(cyl(.03, .16, leg, x, .11, z, .02)); g.add(put(box(.42, .36, .14, mat(INK.yellow, { roughness: .9 }), 0, 0, 0, .06), -.95, .56, .06, -.25, .15, .1), put(box(.4, .34, .14, mat(INK.magenta, { roughness: .9 }), 0, 0, 0, .06), .3, .55, .06, -.25, -.2, -.12));
+    g.add(cyl(.2, .36, mat('#fff', { roughness: .4 }), 1.55, .23, 0, .15)); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .28 + (i % 3) * .1, lf = mesh(new THREE.SphereGeometry(.17, 12, 8), mat(i % 2 ? '#5c9a1e' : '#7fb52a', { roughness: .7 })); lf.scale.set(.42, 1.5, .14); put(lf, 1.55 + Math.cos(a) * r * .5, .72 + (i % 4) * .1, Math.sin(a) * r * .5, Math.sin(a) * .5, -a, Math.cos(a) * -.6); g.add(lf); }
     return g;
   },
   offset() {
@@ -121,11 +123,11 @@ const P = {
     for (const x of [-1.65, 1.65]) g.add(box(.12, 3.1, .5, wd, x, 1.6, -.5));
     for (const y of [1.5, 2.1]) g.add(box(3.3, .07, .5, wd, 0, y, -.5, .02));
     const cs = [INK.magenta, INK.yellow, INK.green, INK.blue, '#f58220', '#fff'];
-    for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) { const h = .26 + ((i * 7 + r * 5) % 4) * .05; g.add(i % 3 === 1 ? cyl(.1, h, mat(cs[(i + r) % 6]), -1.36 + i * .34, 1.54 + r * .6 + h / 2, -.45) : box(.22, h, .2, mat(cs[(i * 5 + r) % 6]), -1.36 + i * .34, 1.54 + r * .6 + h / 2, -.45, .02)); }
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) { const h = .26 + ((i * 7 + r * 5) % 4) * .05; const x = -1.36 + i * .34, y = 1.54 + r * .6, c = cs[(i * 5 + r) % 6]; if (i % 3 === 1) g.add(cyl(.095, h * .72, lacquer(c), x, y + h * .36, -.45), cyl(.045, h * .18, lacquer(c), x, y + h * .8, -.45), cyl(.055, h * .12, mat('#fff'), x, y + h * .94, -.45), cyl(.097, h * .3, mat('#fff'), x, y + h * .36, -.45)); else { const f = new THREE.MeshPhysicalMaterial({ map: art(.8, (i + r * 2) % 6), roughness: .45, clearcoat: .5 }), p = mat(c); g.add(mesh(new THREE.BoxGeometry(.24, h, .2), [p, p, p, p, f, p], x, y + h / 2, -.45)); } }
     const head = canvasTex(1024, 190, (c, a, b) => { c.fillStyle = INK.navy; c.fillRect(0, 0, a, b); drawLogo(c, a / 2, b / 2, 270); });
     g.add(box(3.7, .74, .62, teal, 0, 3.05, -.45, .05), plane(3.5, .64, paper(head), 0, 3.05, -.13));
-    g.add(mesh(new THREE.BoxGeometry(1.5, .5, .8), clear(), .8, 1.47, .35));
-    for (let i = 0; i < 4; i++) g.add(cyl(.11, .16, mat(cs[i]), .32 + i * .32, 1.3, .38, .13));
+    g.add(mesh(new THREE.BoxGeometry(1.5, .5, .8), clear('#e8f7ff', .1), .8, 1.47, .35)); for (const x of [.05, 1.55]) for (const z of [-.05, .75]) g.add(rod([x, 1.22, z], [x, 1.72, z], .016, steel())); for (const z of [-.05, .75]) g.add(rod([.05, 1.72, z], [1.55, 1.72, z], .016, steel())); for (const x of [.05, 1.55]) g.add(rod([x, 1.72, -.05], [x, 1.72, .75], .016, steel()));
+    for (let i = 0; i < 4; i++) g.add(cyl(.12, .13, lacquer(cs[i]), .32 + i * .32, 1.29, .38, .09), mesh(new THREE.SphereGeometry(.125, 20, 12, 0, 7, 0, 1.57), mat('#fff', { roughness: .6 }), .32 + i * .32, 1.35, .38), mesh(new THREE.SphereGeometry(.035, 12, 8), lacquer(INK.magenta), .32 + i * .32, 1.48, .38));
     return g;
   },
   acrilicos() {
