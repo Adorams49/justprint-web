@@ -1,0 +1,17 @@
+{
+  "name": "justprint-web-3d",
+  "private": true,
+  "type": "module",
+  "description": "Propuesta de rediseño con three.js (no reemplaza a la versión actual)",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2022 --outfile=app.js",
+    "watch": "esbuild src/main.js --bundle --format=esm --target=es2022 --outfile=app.js --watch"
+  },
+  "dependencies": {
+    "lenis": "^1.3.30",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
