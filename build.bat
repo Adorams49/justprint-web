@@ -5,7 +5,7 @@ title Just Print - Regenerar sitio
 cd /d "%~dp0"
 
 echo.
-echo   1/2  Compilando los componentes de React (React Bits)...
+echo   1/2  Compilando las escenas 3D (three.js)...
 echo.
 
 where npm >nul 2>nul
@@ -13,7 +13,7 @@ if %errorlevel%==0 (
     if not exist node_modules call npm install
     call npm run build
 ) else (
-    echo   No se encontro Node.js: se usan los componentes ya compilados en assets\islands.
+    echo   No se encontro Node.js: se usa el 3D ya compilado en assets\js\app.js.
 )
 
 echo.

@@ -5,14 +5,13 @@ import Lenis from 'lenis';
 import * as S from './scenes.js';
 import { process, measure, ink } from './stages.js';
 import { film, CUES } from './film.js';
-import { clamp, damp, setAniso, INK } from './kit.js';
+import { clamp, damp, setAniso, INK, BASE, IMG } from './kit.js';
 import { studio, softShadows } from './proc.js';
-import { servicePage } from './service-page.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const services = SERVICES, config = CONFIG, root = document.documentElement, still = S.still, home = document.body.dataset.page === 'home';
-const svcUrl = id => `servicio.html?id=${id}`;
+const svcUrl = id => `${BASE}servicios/${id}.html`;
 
 /* ---------- color de pared con contraste garantizado (texto azul marino o blanco, mínimo 4.6:1) ---------- */
 const lum = c => { const f = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
@@ -30,7 +29,9 @@ function paint(el, hex) {
   el.style.setProperty('--day-inv', w.ink === '#ffffff' ? INK.navy : '#ffffff');
   let n = el.nextElementSibling || (el.parentElement.tagName === 'MAIN' && $('footer.foot')); if (n && n.matches?.('section,footer')) n.style.setProperty('--prev', w.bg);
 }
-if (!home) servicePage({ services, svcUrl, esc, $ });
+/* clientes y testimonios: solo existen si hay datos en config.js */
+if (home) for (const [data, title, item] of [[typeof TESTIMONIALS === 'undefined' ? [] : TESTIMONIALS, 'Lo que dicen nuestros clientes.', t => `<blockquote><p>“${esc(t.text)}”</p><footer>${esc(t.name)}${t.role ? ', ' + esc(t.role) : ''}</footer></blockquote>`], [typeof CLIENTS === 'undefined' ? [] : CLIENTS, 'Confían en nosotros', c => c.logo ? `<img src="${esc(c.logo)}" alt="${esc(c.name)}" loading="lazy">` : `<strong>${esc(c.name)}</strong>`]])
+  if (data.length) $('#nosotros').insertAdjacentHTML('afterend', `<section class="extra" style="--c:#ffffff"><div class="wrap up"><h2>${title}</h2><div class="extra__g">${data.map(item).join('')}</div></div></section>`);
 $$('section,footer.foot').forEach(s => { const c = s.style.getPropertyValue('--c'); if (c) paint(s, c.trim()); });
 
 /* ---------- desplazamiento ---------- */
@@ -134,7 +135,6 @@ function frame(ms) {
 /* ---------- comunes ---------- */
 function chrome() {
   $$('[data-year]').forEach(e => { e.textContent = new Date().getFullYear(); });
-  $('[data-foot-services]').innerHTML = services.map(s => `<a href="${svcUrl(s.id)}">${esc(s.title)}</a>`).join('');
   const net = { facebook: 'Facebook', instagram: 'Instagram' };
   $('[data-social]').innerHTML = Object.entries(SOCIAL).filter(([, u]) => u).map(([k, u]) => `<a class="link" href="${esc(u)}" target="_blank" rel="noopener">${net[k] || esc(k)}</a>`).join('');
   const burger = $('#burger'), links = $('#navLinks');
@@ -145,7 +145,7 @@ function chrome() {
   const lamp = $('#lamp'), sync = () => lamp.setAttribute('aria-label', root.dataset.theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
   lamp.addEventListener('click', () => {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; sync();
-    try { localStorage.setItem('jp3d-theme', root.dataset.theme); } catch { /* sin almacenamiento */ }
+    try { localStorage.setItem('jp-theme', root.dataset.theme); } catch { /* sin almacenamiento */ }
   });
   sync();
 }
@@ -203,7 +203,7 @@ function homePage() {
     $('#sheetBody').innerHTML = `<p class="kicker">${esc(s.tag)}</p><h2 id="sheetTitle">${esc(s.title)}</h2>${s.text.map(t => `<p>${esc(t)}</p>`).join('')}
       <ul>${s.list.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
       <div class="row"><a class="btn" href="#contacto" data-close>Pedir cotización</a><a class="btn btn--line" href="${svcUrl(s.id)}">Ver página completa</a></div>
-      <img src="../assets/img/m-${s.img}.webp" alt="${esc(s.title)}" width="800" height="1245" loading="lazy">`;
+      <img src="${IMG}m-${s.img}.webp" alt="${esc(s.title)}" width="800" height="1245" loading="lazy">`;
     scrollTo(el, { offset: innerWidth < 820 ? 0 : -(innerHeight - 64 - r.height) / 2, duration: .7 });
     if (api('ring')) api('ring').detail = 1;
     dlg.showModal(); $('#sheetBody').scrollTop = 0;
@@ -296,7 +296,7 @@ function homePage() {
   root.style.setProperty('--dots', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${s}' height='${n * s}'>${d}</svg>`)}")`); root.style.setProperty('--dots-h', n * s + 'px');
 })();
 chrome();
-if (home) homePage(); else mount($('[data-scene="single"]'), S.single, { id: document.body.dataset.service });
+if (home) homePage(); else if (document.body.dataset.service) mount($('[data-scene="single"]'), S.single, { id: document.body.dataset.service });
 mount($('[data-scene="sign"]'), S.sign);
 
 if (boot()) {

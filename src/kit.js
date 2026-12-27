@@ -7,7 +7,8 @@ import { printArt, weave, grain, brushed, woodMap } from './proc.js';
 
 export const INK = { navy: '#062f5e', blue: '#35a2db', yellow: '#ffe100', magenta: '#de087c', green: '#96be2a', white: '#ffffff' };
 const LOGO_W = 856, LOGO_H = 471;
-export const IMG = '../assets/img/';
+export const BASE = document.documentElement.dataset.base || '';                    // '' en el inicio, '../' en servicios/, '/' en 404
+export const IMG = BASE + 'assets/img/';
 
 /* ---------- materiales ---------- */
 const cache = new Map();

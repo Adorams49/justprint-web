@@ -34,7 +34,7 @@ const SCRIPT = [
 ];
 /* qué categoría se ve en cada tramo */
 export const CUES = [['lona', 3.6], ['viniles', 9.6], ['letras', 16], ['display', 21.4], ['canvas', 26], ['muebleria', 30.6], ['gran-formato', 35.2], ['acrilicos', 39.8], ['offset', 42.3], ['copiado', 44.7], ['promocionales', 47.2], ['estructuras', 54.6]];
-const LAST = 61.5;
+const LAST = 61.5, SPEED = 1.65;                                                   // SPEED: ritmo de la toma
 
 function sky() {
   const u = { n: { value: 0 }, t: { value: 0 } };
@@ -77,7 +77,7 @@ function store() {
   const l = logo3D(.34, { depth: 70, halo: '#fff0b8' }); l.position.set(0, .575, w / 2 + .037); g.add(l);
   const at = (id, s, x, y, z, ry) => { const p = product(id); p.scale.setScalar(s); p.position.set(x, y, z); p.rotation.y = ry; g.add(p); return p; }, F = .077;
   const items = [at('display', .1, -.43, F, .34, .55), at('canvas', .125, -.62, F, -.14, Math.PI / 2), at('muebleria', .115, -.12, F, -.55, 0), at('gran-formato', .1, .44, F, -.48, -.45)];
-  [['acrilicos', -.17], ['offset', .06], ['copiado', .29], ['promocionales', .52]].forEach(([id, z]) => { g.add(box(.21, .09, .205, white, .575, F + .045, z, .008), box(.212, .008, .207, mat(INK.yellow), .575, F + .086, z, .003)); items.push(at(id, .046, .575, F + .092, z, -Math.PI / 2 + .18)); });
+  [['acrilicos', -.17], ['offset', .06], ['copiado', .29], ['promocionales', .52]].forEach(([id, z]) => { g.add(box(.206, .08, .2, white, .575, F + .04, z, .006), box(.212, .008, .207, mat(INK.yellow), .575, F + .086, z, .003)); items.push(at(id, .046, .575, F + .092, z, -Math.PI / 2 + .18)); });
   return { g, items, logo: l };
 }
 
@@ -110,7 +110,7 @@ export function film(stage, { onCue, still, env }) {
     group: new THREE.Group(), size: null, api, film: true,
     layout(w, h) { W = w; H = h; cam.aspect = w / h; },
     update(q) {
-      if (play && q.vis > .18) t = (t + q.dt) % END;
+      if (play && q.vis > .18) t = (t + q.dt * SPEED) % END;
       let k = -1; if (t < LAST) CUES.forEach(([, s], i) => { if (t >= s) k = i; }); if (k !== cue) { cue = k; onCue(k); }
       const s = sample(t), n = clamp(Math.max(s[7], q.night)), tall = clamp((1.5 - cam.aspect) * .9);     // en celular (cuadro alto) se aleja un poco
       cam.position.set(s[0], s[1], s[2]); tgt.set(s[3], s[4], s[5]); cam.position.sub(tgt).multiplyScalar(1 + tall * .28).add(tgt); cam.position.y = Math.max(.12, cam.position.y);

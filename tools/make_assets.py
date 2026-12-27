@@ -1,4 +1,4 @@
-"""Genera src/shapes.js (logo, mapa y letras como trazos para extruir) y fonts/*.woff2.
+"""Genera src/shapes.js (logo, mapa y letras como trazos para extruir) y assets/fonts/*.woff2.
 Uso: python tools/make_assets.py <Anybody.ttf> <HankenGrotesk.ttf> <ne_10m_admin_0_countries.geojson>"""
 import sys, json
 from pathlib import Path
@@ -20,7 +20,7 @@ def web(src, out, limits=None):
         if "gvar" in f and g not in f["gvar"].variations: f["gvar"].variations[g] = []
     o = subset.Options(); o.flavor = "woff2"; o.layout_features = ["*"]
     s = subset.Subsetter(o); s.populate(unicodes=LATIN); s.subset(f)
-    f.flavor = "woff2"; f.save(HERE / "fonts" / out)
+    f.flavor = "woff2"; f.save(HERE / "assets/fonts" / out)
 web(any_ttf, "jp-wide.woff2", {"wght": 900, "wdth": 128})     # títulos
 web(any_ttf, "jp-display.woff2", {"wght": 750, "wdth": 104})  # subtítulos
 web(hanken_ttf, "hanken.woff2", {"wght": (400, 800)})
@@ -46,7 +46,7 @@ font = {"glyphs": glyphs, "familyName": "Anybody", "ascender": 900, "descender":
         "boundingBox": {"yMin": -200, "xMin": 0, "yMax": 900, "xMax": 1000}, "resolution": 1000, "original_font_information": {}}
 
 # --- logo: contornos por color (el original es un PNG) ---
-im = np.array(Image.open(HERE.parent / "assets/img/logo-white-mark.png").convert("RGBA")).astype(float)
+im = np.array(Image.open(HERE / "assets/img/logo-white-mark.png").convert("RGBA")).astype(float)
 H, W = im.shape[:2]; K = 4
 big = cv2.resize(im, (W * K, H * K), interpolation=cv2.INTER_CUBIC)
 rgb, al = big[..., :3], big[..., 3] > 128

@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="es" class="no-js" data-theme="light">
+<html lang="es" data-theme="light" data-base="">
 <head>
+<!--build:head-->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Just Print | Expertos en impresión digital en Honduras</title>
   <meta name="description" content="Just Print: diseño gráfico, impresión de gran formato, offset, letras encajueladas, viniles, rotulación vehicular y más. Servicio rápido, a menor costo y a nivel nacional en Honduras.">
-  <meta name="theme-color" content="#062f5e">
+  <meta name="theme-color" content="#ffffff">
   <link rel="canonical" href="https://justprinthn.com/">
   <meta property="og:site_name" content="Just Print">
   <meta property="og:title" content="Just Print | Expertos en lo que hacemos">
@@ -16,427 +17,238 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
   <link rel="apple-touch-icon" href="assets/img/favicon.png">
-  <script>try{var t=localStorage.getItem('jp-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=202610101717">
-  <link rel="stylesheet" href="assets/islands/islands.css?v=202610101717">
-  <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"Organization","name":"Just Print","url":"https://justprinthn.com/","logo":"https://justprinthn.com/assets/img/logo.png","slogan":"Expertos en lo que hacemos","description":"Diseño, impresión e instalación a nivel nacional en Honduras.","areaServed":{"@type":"Country","name":"Honduras"}}
-  </script>
+  <link rel="preload" href="assets/fonts/jp-wide.woff2" as="font" type="font/woff2" crossorigin>
+  <script>document.documentElement.classList.add('js');try{document.documentElement.dataset.theme=localStorage.getItem('jp-theme')||'light'}catch(e){}</script>
+  <link rel="stylesheet" href="assets/css/style.css?v=202612271443">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Just Print", "url": "https://justprinthn.com/", "logo": "https://justprinthn.com/assets/img/logo.png", "slogan": "Expertos en lo que hacemos", "description": "Diseño, impresión e instalación a nivel nacional en Honduras.", "areaServed": {"@type": "Country", "name": "Honduras"}}</script>
+<!--/build:head-->
 </head>
-<body>
-
-<a class="skip" href="#servicios">Saltar al contenido</a>
-
+<body data-page="home">
 <!--build:nav-->
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<canvas id="gl" aria-hidden="true"></canvas>
 <header class="nav" id="nav">
-  <div class="nav__inner">
-    <a class="nav__logo" href="#inicio" aria-label="Just Print, inicio">
-      <img src="assets/img/logo-white-mark.png" alt="Just Print" width="856" height="471">
-    </a>
-    <nav class="nav__links" id="navLinks" aria-label="Principal" data-jellynav>
-      <a href="#servicios">Servicios</a>
-      <a href="#proceso">Proceso</a>
-      <a href="#nosotros">Nosotros</a>
-      <a href="#catalogo">Catálogo</a>
-      <a href="#preguntas">Preguntas</a>
-      <a href="#contacto">Contacto</a>
-    </nav>
-    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Cambiar tema" title="Modo claro / oscuro"><svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg></button>
-    <a class="btn btn--sm btn--blue nav__cta" href="#contacto">Pedir cotización</a>
-    <button class="nav__burger" id="burger" aria-label="Abrir menú" aria-expanded="false" aria-controls="navLinks">
-      <span></span><span></span>
-    </button>
-  </div>
+  <a class="nav__logo" href="#inicio" aria-label="Just Print, inicio"><img src="assets/img/logo.png" alt="Just Print" width="901" height="573"></a>
+  <nav id="navLinks" class="nav__links" aria-label="Principal">
+    <a href="#servicios">Servicios</a>
+    <a href="#proceso">Proceso</a>
+    <a href="#nosotros">Nosotros</a>
+    <a href="#catalogo">Catálogo</a>
+    <a href="#preguntas">Preguntas</a>
+    <a href="#contacto">Contacto</a>
+  </nav>
+  <button class="nav__lamp" id="lamp" type="button" aria-label="Cambiar a modo oscuro" title="Modo claro / oscuro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M8.500 14.500a6 6 0 1 1 7 0c-.6.5-.8 1-.9 1.500h-5.200c-.1-.5-.3-1-.9-1.500z"/></svg></button>
+  <a class="btn nav__cta" href="#contacto">Pedir cotización</a>
+  <button class="nav__burger" id="burger" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="navLinks"><i></i><i></i></button>
 </header>
 <!--/build:nav-->
-
-<main>
-
-<!-- ============ HERO ============ -->
-<section class="hero" id="inicio" data-hero>
-  <!-- Drift Wall (React Bits): muro de trabajos a la deriva, de fondo -->
-  <div class="hero__wall" data-island="driftwall" aria-hidden="true"></div>
-  <div class="wrap hero__inner">
-    <div class="hero__copy">
-      <a class="pill reveal" href="#catalogo">
-        <span data-island="shiny">Pide el catálogo 2026</span>
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-      </a>
-      <h1 class="hero__title reveal" style="--d:.08s"><span class="hero__tech" data-island="techtext" data-lines="Expertos en|lo que hacemos.">Expertos en <span class="hl">lo que hacemos.</span></span></h1>
-      <p class="hero__sub reveal" style="--d:.16s">Diseño, impresión e instalación para que tu marca se vea increíble, a menor costo y en todo Honduras.</p>
-      <div class="hero__cta reveal" style="--d:.24s">
-        <a class="btn btn--blue" href="#contacto">Pedir cotización</a>
-        <a class="btn btn--ghost" href="#servicios">
-          Ver servicios
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-        </a>
-      </div>
+<main id="contenido">
+<section class="hero" id="inicio" style="--c:#35a2db">
+  <div class="hero__stage stage" data-scene="hero"></div>
+  <div class="hero__copy" id="heroCopy">
+    <h1>Expertos en lo que hacemos.</h1>
+    <p>Diseño, impresión e instalación para que tu marca se vea increíble, a menor costo y en todo Honduras.</p>
+    <div class="row">
+      <a class="btn" href="#contacto">Pedir cotización</a>
+      <a class="btn btn--line" href="#servicios">Ver servicios</a>
+      <a class="link hero__cat" href="#catalogo">Pide el catálogo 2026</a>
     </div>
   </div>
+  <button class="hero__again" id="reprint" type="button" aria-label="Imprimir otro diseño" title="Imprimir otro diseño"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 4v7h-7"/></svg></button>
 </section>
 
-<!-- ============ MARQUEE ============ -->
-<!-- Text Loop (React Bits): los servicios viajan sobre una onda. Sin JS queda la cinta. -->
-<div class="loopbar" data-island="textloop">
-<div class="marquee" aria-hidden="true">
-  <div class="marquee__track">
-    <span>Gran formato</span><span>Lonas</span><span>Viniles</span><span>Canvas</span><span>Offset</span><span>Letras encajueladas</span><span>Estructuras metálicas</span><span>Mueblería</span><span>Acrílicos</span><span>Centro de copiado</span><span>Display publicitario</span><span>Promocionales</span>
-    <span>Gran formato</span><span>Lonas</span><span>Viniles</span><span>Canvas</span><span>Offset</span><span>Letras encajueladas</span><span>Estructuras metálicas</span><span>Mueblería</span><span>Acrílicos</span><span>Centro de copiado</span><span>Display publicitario</span><span>Promocionales</span>
-  </div>
-</div>
-</div>
-
-<!-- ============ STATEMENT ============ -->
-<section class="statement" data-statement>
-  <p class="statement__text" data-words>
-    En un mundo globalizado, la imagen de tu empresa debe proyectar tus valores con la más alta calidad. En Just Print te ayudamos a mantener, adaptar y evolucionar tu marca.
-  </p>
-</section>
-
-<!-- ============ SERVICIOS (carrusel circular) ============ -->
-<section class="section services" id="servicios">
-  <div class="wrap services__head">
-    <h2 class="h2 reveal">Todo lo que tu marca necesita, en un solo lugar.</h2>
-    <p class="lead reveal" style="--d:.08s">Gira el carrusel y toca el servicio del frente para ver materiales, medidas y aplicaciones.</p>
-  </div>
-  <!-- Carrusel circular (React Bits): se arrastra, gira solo y responde a las flechas del teclado -->
-  <div class="services__stage reveal" style="--d:.12s" data-island="services"></div>
-  <div class="wrap">
-    <!-- Chroma Grid (React Bits): los servicios con foto, se iluminan bajo el cursor -->
-    <div class="chroma-wrap" data-island="chroma">
-      <ul class="svc-index" id="svcIndex" aria-label="Lista de servicios"></ul>
-    </div>
-    <noscript><p class="lead">Activa JavaScript para explorar los servicios, o <a href="#contacto">contáctanos</a> para más información.</p></noscript>
+<section class="say" style="--c:#ffffff">
+  <div class="say__ribbon stage" data-scene="ribbon" role="img" aria-label="Gran formato, lonas, viniles, canvas, offset, letras encajueladas, estructuras metálicas, mueblería, acrílicos, centro de copiado, display publicitario, promocionales"></div>
+  <p class="say__text wrap up" id="say">En un mundo globalizado, la imagen de tu empresa debe proyectar tus valores con la más alta calidad. En Just Print te ayudamos a mantener, adaptar y evolucionar tu marca.</p>
+  <div class="film stage" data-scene="film" role="group" aria-label="Recorrido por una ciudad que muestra los servicios de Just Print">
+    <a class="film__cap" id="filmCap" href="#servicios"></a>
+    <div class="film__bar"><button id="filmPause" type="button" aria-label="Pausar"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path class="i-pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/><path class="i-play" d="M7 4l13 8-13 8z"/></svg></button><div class="film__ticks" id="filmTicks"></div></div>
   </div>
 </section>
 
-<!-- ============ PROCESO (pasos con flechas) ============ -->
-<section class="process" id="proceso">
-  <div class="wrap process__inner">
-    <div class="process__text">
-      <p class="eyebrow eyebrow--light reveal"><span data-island="shiny">Cómo trabajamos</span></p>
-      <h2 class="h2 h2--light reveal" style="--d:.06s">De la idea a la pared.</h2>
-      <ol class="steps reveal" style="--d:.12s">
-        <li class="step is-active" data-step>
-          <div>
-            <h3>Diseño</h3>
-            <p>Nuestro departamento de diseño, con años de experiencia, trabaja con creatividad, dinamismo y profesionalismo para llevar tu marca al siguiente nivel.</p>
-          </div>
-        </li>
-        <li class="step" data-step>
-          <div>
-            <h3>Impresión</h3>
-            <p>Equipos de alta calidad para pequeño y gran formato, offset y centro de copiado láser. Un servicio sin limitaciones.</p>
-          </div>
-        </li>
-        <li class="step" data-step>
-          <div>
-            <h3>Instalación</h3>
-            <p>El mejor equipo en producción y acabados, con amplia experiencia y servicio a nivel nacional.</p>
-          </div>
-        </li>
+<section class="svc" id="servicios" style="--c:#e3262e">
+  <div class="wrap svc__head up">
+    <h2>Todo lo que tu marca necesita, en un solo lugar.</h2>
+    <p>Gira el carrusel y toca el servicio del frente para ver materiales, medidas y aplicaciones.</p>
+  </div>
+  <div class="svc__stage stage stage--drag" data-scene="ring" tabindex="0" role="group" aria-label="Carrusel de servicios. Usa las flechas para girar y Enter para abrir."></div>
+  <div class="wrap svc__now up">
+    <div aria-live="polite"><h3 id="svcName"></h3><p id="svcSub"></p></div>
+    <button class="btn" id="svcOpen" type="button">Ver servicio</button>
+    <div class="arrows"><button type="button" data-ring="-1" aria-label="Servicio anterior"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button><button type="button" data-ring="1" aria-label="Servicio siguiente"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button></div>
+  </div>
+  <ul class="wrap svc__list up" id="svcList" aria-label="Lista de servicios"><!--build:services-->
+    <li><a href="servicios/gran-formato.html" data-id="gran-formato"><strong>Pequeño y gran formato</strong><span>Equipos de alta calidad, sin limitaciones.</span></a></li>
+    <li><a href="servicios/lona.html" data-id="lona"><strong>Impresión en lona</strong><span>Backlight, frontlight y blockout.</span></a></li>
+    <li><a href="servicios/viniles.html" data-id="viniles"><strong>Viniles y rotulación</strong><span>Interior, exterior y vehicular.</span></a></li>
+    <li><a href="servicios/canvas.html" data-id="canvas"><strong>Canvas</strong><span>Tus fotos y obras, como un cuadro.</span></a></li>
+    <li><a href="servicios/offset.html" data-id="offset"><strong>Impresión offset</strong><span>Imprenta comercial y no comercial.</span></a></li>
+    <li><a href="servicios/estructuras.html" data-id="estructuras"><strong>Estructuras metálicas</strong><span>Listos para suplir tu necesidad.</span></a></li>
+    <li><a href="servicios/letras.html" data-id="letras"><strong>Letras encajueladas</strong><span>Tu marca con volumen y con luz.</span></a></li>
+    <li><a href="servicios/muebleria.html" data-id="muebleria"><strong>Mueblería</strong><span>Diseño y fabricación para tu negocio.</span></a></li>
+    <li><a href="servicios/acrilicos.html" data-id="acrilicos"><strong>Acrílicos</strong><span>Acabado elegante y llamativo.</span></a></li>
+    <li><a href="servicios/copiado.html" data-id="copiado"><strong>Centro de copiado</strong><span>Impresión láser rápida.</span></a></li>
+    <li><a href="servicios/display.html" data-id="display"><strong>Display publicitario</strong><span>Roll-ups, x-banners y stands.</span></a></li>
+    <li><a href="servicios/promocionales.html" data-id="promocionales"><strong>Promocionales</strong><span>Tu marca en las manos de tus clientes.</span></a></li>
+<!--/build:services--></ul>
+</section>
+
+<section class="proc" id="proceso" style="--c:#062f5e">
+  <div class="wrap proc__in">
+    <div class="proc__text up">
+      <p class="kicker">Cómo trabajamos</p>
+      <h2>De la idea a la pared.</h2>
+      <ol id="steps">
+        <li class="is-on"><button type="button" aria-expanded="true"><b>1</b>Diseño</button><div><p>Nuestro departamento de diseño, con años de experiencia, trabaja con creatividad, dinamismo y profesionalismo para llevar tu marca al siguiente nivel.</p></div></li>
+        <li><button type="button" aria-expanded="false"><b>2</b>Impresión</button><div><p>Equipos de alta calidad para pequeño y gran formato, offset y centro de copiado láser. Un servicio sin limitaciones.</p></div></li>
+        <li><button type="button" aria-expanded="false"><b>3</b>Instalación</button><div><p>El mejor equipo en producción y acabados, con amplia experiencia y servicio a nivel nacional.</p></div></li>
       </ol>
-      <div class="process__nav reveal" style="--d:.18s">
-        <button class="arrow-btn" type="button" data-step-prev aria-label="Paso anterior">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
-        </button>
-        <button class="arrow-btn" type="button" data-step-next aria-label="Paso siguiente">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-        </button>
-      </div>
+      <div class="arrows"><button type="button" data-step="-1" aria-label="Paso anterior"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button><button type="button" data-step="1" aria-label="Paso siguiente"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button></div>
     </div>
-    <div class="process__media reveal reveal--scale" style="--d:.1s">
-      <img class="is-active" data-step-img src="assets/img/story-design.webp" alt="Equipo de diseño trabajando en una propuesta gráfica" loading="lazy">
-      <img data-step-img src="assets/img/c-granformato.webp" alt="Impresión de gran formato" loading="lazy">
-      <img data-step-img src="assets/img/c-letras.webp" alt="Letras encajueladas con luz instaladas" loading="lazy">
-    </div>
+    <div class="proc__stage stage" data-scene="process" role="img" aria-label="Un rótulo de Just Print pasa de boceto a impresión y luego a letras con luz instaladas"></div>
   </div>
 </section>
 
-<!-- ============ POR QUÉ JUST PRINT (bento) ============ -->
-<section class="section section--soft why" id="porque">
+<section class="why" id="porque" style="--c:#ffe100">
   <div class="wrap">
-    <header class="section__head">
-      <h2 class="h2 reveal">Lo mejor de cada etapa, en un solo lugar.</h2>
-    </header>
-    <!-- Scroll Stack (React Bits): las razones se apilan al hacer scroll. Sin JS queda el bento. -->
-    <div class="why-stack" data-island="stack">
-    <div class="bento">
-      <article class="tile tile--dark tile--a reveal reveal--scale">
-        <img class="tile__bg" src="assets/img/c-granformato.webp" alt="" loading="lazy">
-        <div class="tile__copy">
-          <p class="tile__k">Alta calidad</p>
-          <h3 class="tile__h">Impresión sin<br>limitaciones.</h3>
-          <p class="tile__p">Equipos de alta calidad para pequeño y gran formato.</p>
-        </div>
-      </article>
-      <article class="tile tile--blue tile--b reveal reveal--scale" style="--d:.08s">
-        <div class="rings" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="tile__copy">
-          <p class="tile__k">A nivel nacional</p>
-          <h3 class="tile__h tile__h--xl">Todo<br>Honduras.</h3>
-          <p class="tile__p">Producción e instalación en todo el país.</p>
-        </div>
-      </article>
-      <article class="tile tile--c reveal reveal--scale" style="--d:.04s">
-        <div class="tile__copy">
-          <p class="tile__k">Un solo lugar</p>
-          <div class="tile__num"><span data-count="12">12</span></div>
-          <p class="tile__p">líneas de productos y servicios bajo un mismo techo.</p>
-        </div>
-      </article>
-      <article class="tile tile--d reveal reveal--scale" style="--d:.1s">
-        <div class="tile__copy">
-          <p class="tile__k">Rápido y accesible</p>
-          <h3 class="tile__h">El mejor servicio, a menor costo.</h3>
-          <p class="tile__p">Comprometidos con cada cliente.</p>
-        </div>
-      </article>
-      <article class="tile tile--dark tile--e reveal reveal--scale">
-        <img class="tile__bg tile__bg--right" src="assets/img/story-design.webp" alt="" loading="lazy">
-        <div class="tile__copy">
-          <p class="tile__k">Diseño gráfico</p>
-          <h3 class="tile__h">Tu marca, en manos creativas.</h3>
-          <p class="tile__p">Nuestro departamento de diseño te ayuda a mantener, adaptar y evolucionar tu imagen.</p>
-          <a class="tile__link" href="#contacto">Pedir cotización <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a>
-        </div>
-      </article>
+    <h2 class="up">Lo mejor de cada etapa, en un solo lugar.</h2>
+    <div class="why__map">
+      <div class="why__hn stage" data-scene="honduras" role="img" aria-label="Mapa de Honduras en relieve con líneas que salen de San Pedro Sula hacia todo el país"></div>
+      <div class="up why__big"><h3>Todo Honduras.</h3><p><strong>A nivel nacional.</strong> Producción e instalación en todo el país, con el mismo cuidado en cada pieza.</p></div>
     </div>
+    <div class="why__twelve">
+      <div class="why__num stage" data-scene="twelve" aria-hidden="true"></div>
+      <div class="up why__big"><h3><span class="sr" data-count>12</span> líneas de productos y servicios.</h3><p><strong>Un solo lugar.</strong> Diseño, impresión, rotulación, mobiliario y promocionales bajo un mismo techo.</p></div>
+    </div>
+    <div class="why__rest up">
+      <div><div class="why__mini stage" data-scene="loupe" aria-hidden="true"></div><h3>Impresión sin limitaciones.</h3><p><strong>Alta calidad.</strong> Equipos de alta calidad para pequeño y gran formato, offset y copiado láser.</p></div>
+      <div><div class="why__mini stage" data-scene="watch" aria-hidden="true"></div><h3>El mejor servicio, a menor costo.</h3><p><strong>Rápido y accesible.</strong> Comprometidos con cada cliente, con atención adaptada a lo que necesitas.</p></div>
+      <div><div class="why__mini stage" data-scene="swatches" aria-hidden="true"></div><h3>Tu marca, en manos creativas.</h3><p><strong>Diseño gráfico.</strong> Nuestro departamento de diseño te ayuda a mantener, adaptar y evolucionar tu imagen.</p><a class="link" href="#contacto">Pedir cotización</a></div>
     </div>
   </div>
 </section>
 
-<!-- ============ TALLER: Scroll Expand + Crosshair "a la medida" ============ -->
-<section class="expand" id="taller" data-island="expand">
-  <div class="wrap expand__fallback">
-    <img src="assets/img/story-printer.webp" alt="Impresora de gran formato en el taller de Just Print" loading="lazy" width="1275" height="745">
-    <h2 class="h2">Tú pones la medida. Nosotros la imprimimos.</h2>
-  </div>
-</section>
-
-<!-- ============ NUESTRO TRABAJO (galería que se transforma, WebGL) ============ -->
-<section class="work" id="trabajo">
-  <div class="wrap work__grid">
-    <div class="work__intro">
-      <h2 class="h2 reveal">Míralo en detalle.</h2>
-      <p class="lead reveal" style="--d:.06s">Lonas, letras con luz, canvas, acrílicos y mucho más. Arrastra la foto o usa las flechas.</p>
-      <div class="work__now reveal" style="--d:.12s" aria-live="polite">
-        <span data-work-tag>Impresión en lona</span>
-        <strong data-work-title>Lona backlight</strong>
-        <a class="tile__link" data-work-link href="servicios/lona.html">Ver servicio <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a>
-      </div>
+<section class="size" id="taller" style="--c:#ffffff">
+  <div class="wrap size__in">
+    <div class="up size__text">
+      <h2>Tú pones la medida. Nosotros la imprimimos.</h2>
+      <p>Lonas, viniles y rótulos al tamaño exacto de tu espacio.</p>
+      <a class="btn" href="#contacto">Pedir cotización</a>
     </div>
-    <!-- Morph Slider (React Bits). Sin WebGL queda la tira de fotos que arma home.js -->
-    <div class="work__stage reveal reveal--scale" style="--d:.1s" data-island="work">
-      <div class="work__strip" id="workStrip" tabindex="0" aria-label="Galería de trabajos"></div>
+    <div class="size__stage stage" data-scene="measure" tabindex="0" role="group" aria-label="Lona de ejemplo: arrastra una esquina o usa las flechas del teclado para cambiar la medida">
+      <output id="sizeW"></output><output id="sizeH"></output>
     </div>
   </div>
 </section>
 
-<!-- ============ NOSOTROS ============ -->
-<section class="about" id="nosotros">
-  <div class="wrap about__grid">
-    <div class="about__copy">
-      <p class="eyebrow reveal"><span data-island="shiny">¿Quiénes somos?</span></p>
-      <h2 class="h2 reveal" style="--d:.06s">Tu mejor opción en impresión digital.</h2>
-      <p class="lead reveal" style="--d:.12s">
-        Atendemos las exigencias del mercado en Honduras, comprometidos con nuestros clientes para brindarles el mejor servicio, a menor costo y con atención adaptada a sus necesidades.
-      </p>
-      <blockquote class="quote reveal" style="--d:.18s">
-        <p>“Agradecemos la confianza depositada en nosotros para poder brindarles lo mejor en impresión digital, impresión offset, láser, etc.”</p>
-        <footer>Gerente y colaboradores de Just Print</footer>
-      </blockquote>
-    </div>
-    <div class="about__media reveal reveal--scale">
-      <!-- Card Swap (React Bits). Sin JS queda el mosaico. -->
-      <div class="about__swap" data-island="cardswap">
-      <div class="mosaic">
-        <img src="assets/img/m-lona.webp" alt="Lonas impresas: backlight, frontlight y blockout" loading="lazy" width="800" height="1245">
-        <img src="assets/img/m-letras.webp" alt="Letras encajueladas con y sin luz" loading="lazy" width="800" height="1250">
-        <img src="assets/img/m-canvas.webp" alt="Cuadros canvas personalizados" loading="lazy" width="800" height="1245">
-      </div>
-      </div>
-      <div class="about__badge"><strong>Expertos</strong> en lo que hacemos</div>
+<section class="work" id="trabajo" style="--c:#c4066c">
+  <div class="wrap work__head up">
+    <h2>Míralo en detalle.</h2>
+    <p>Lonas, letras con luz, canvas, acrílicos y mucho más. Arrastra la foto o usa las flechas.</p>
+  </div>
+  <div class="work__stage stage stage--drag" data-scene="gallery" tabindex="0" role="group" aria-label="Galería de trabajos. Usa las flechas para avanzar."></div>
+  <div class="wrap work__now up">
+    <div aria-live="polite"><h3 id="workTitle"></h3><p id="workTag"></p></div>
+    <a class="btn" id="workLink" href="#servicios">Ver servicio</a>
+    <div class="arrows"><button type="button" data-work="-1" aria-label="Trabajo anterior"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button><button type="button" data-work="1" aria-label="Trabajo siguiente"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button></div>
+  </div>
+</section>
+
+<section class="about" id="nosotros" style="--c:#cfeafa">
+  <div class="wrap about__in">
+    <div class="about__stage stage" data-scene="frames" role="img" aria-label="Trabajos de lona, letras encajueladas, canvas, acrílicos y mueblería montados en acrílico"></div>
+    <div class="up">
+      <p class="kicker">¿Quiénes somos?</p>
+      <h2>Tu mejor opción en impresión digital.</h2>
+      <p>Atendemos las exigencias del mercado en Honduras, comprometidos con nuestros clientes para brindarles el mejor servicio, a menor costo y con atención adaptada a sus necesidades.</p>
+      <blockquote><p>“Agradecemos la confianza depositada en nosotros para poder brindarles lo mejor en impresión digital, impresión offset, láser, etc.”</p><footer>Gerente y colaboradores de Just Print</footer></blockquote>
     </div>
   </div>
 </section>
 
-<!-- ============ CLIENTES (opcional) ============ -->
-<section class="clients" id="clientes" hidden>
+<section class="cat" id="catalogo" style="--c:#96be2a">
+  <div class="wrap cat__in">
+    <div class="up">
+      <h2>Todo nuestro trabajo, en tus manos.</h2>
+      <p>Contáctanos y te compartimos el catálogo completo de productos y servicios.</p>
+      <div class="row"><a class="btn" id="catMail" href="mailto:jfigueroa@justprinthn.com?subject=Solicitud%20del%20cat%C3%A1logo%202026">Pedir el catálogo por correo</a></div>
+      <p>O llámanos al <a class="link" href="tel:+50433924640">+504 3392-4640</a></p>
+      <ul class="cat__idx" id="catIdx"></ul>
+    </div>
+    <div class="cat__book">
+      <div class="cat__stage stage stage--drag" data-scene="book" role="img" aria-label="Catálogo de productos y servicios de Just Print"></div>
+      <div class="up"><div class="arrows"><button type="button" data-book="-1" aria-label="Página anterior"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button><button type="button" data-book="1" aria-label="Página siguiente"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="faq" id="preguntas" style="--c:#ffffff">
+  <div class="wrap faq__in">
+    <div><div class="up"><h2>Resolvemos tus dudas.</h2><p>¿No encuentras lo que buscas? Escríbenos y te ayudamos.</p><a class="btn" href="#contacto">Pedir cotización</a></div><div class="faq__ink stage" data-scene="ink" aria-hidden="true"></div></div>
+    <div class="up" id="faqList"></div>
+  </div>
+</section>
+
+<section class="talk" id="contacto" style="--c:#35a2db">
   <div class="wrap">
-    <p class="eyebrow reveal" style="text-align:center">Confían en nosotros</p>
-    <div class="clients__row" id="clientsRow"></div>
-  </div>
-</section>
-
-<!-- ============ TESTIMONIOS (opcional) ============ -->
-<section class="section testi" id="testimonios" hidden>
-  <div class="wrap">
-    <header class="section__head">
-      <p class="eyebrow reveal">Testimonios</p>
-      <h2 class="h2 reveal" style="--d:.06s">Lo que dicen nuestros clientes.</h2>
-    </header>
-    <div class="testi__row" id="testiRow"></div>
-  </div>
-</section>
-
-<!-- ============ CATALOGO ============ -->
-<section class="catalog" id="catalogo" data-catalog>
-  <div class="wrap catalog__grid">
-    <div class="catalog__copy">
-      <h2 class="h2 h2--light reveal">Todo nuestro trabajo, en tus manos.</h2>
-      <p class="lead lead--light reveal" style="--d:.12s">Contáctanos y te compartimos el catálogo completo de productos y servicios.</p>
-      <!-- Botón "mantener presionado" (React Bits): abre un correo para pedir el catálogo -->
-      <div class="catalog__btns reveal" style="--d:.18s" data-island="hold">
-        <a class="btn btn--white" href="mailto:jfigueroa@justprinthn.com?subject=Solicitud%20del%20cat%C3%A1logo%202026">Pedir el catálogo por correo</a>
-      </div>
-      <p class="catalog__note reveal" style="--d:.22s">O llámanos al <a href="tel:+50433924640">+504 3392-4640</a></p>
-    </div>
-    <!-- Accordion Gallery (React Bits): secciones del catálogo -->
-    <div class="catalog__acc" data-island="accordion">
-    <div class="catalog__stack" aria-hidden="true">
-      <img class="pg pg--1" src="assets/img/cat-3.webp" alt="" loading="lazy">
-      <img class="pg pg--2" src="assets/img/cat-2.webp" alt="" loading="lazy">
-      <img class="pg pg--3" src="assets/img/cat-1.webp" alt="" loading="lazy">
-    </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ PREGUNTAS FRECUENTES ============ -->
-<section class="section" id="preguntas">
-  <div class="wrap faq">
-    <div class="faq__head">
-      <h2 class="h2 reveal">Resolvemos tus dudas.</h2>
-      <p class="lead reveal" style="--d:.12s">¿No encuentras lo que buscas? Escríbenos y te ayudamos.</p>
-      <div class="reveal" style="--d:.18s"><a class="btn btn--outline" href="#contacto">Pedir cotización</a></div>
-      <!-- Magnet Lines (React Bits): líneas que siguen al cursor -->
-      <div class="faq__magnet" data-island="magnet" aria-hidden="true"></div>
-    </div>
-    <div class="faq__list" id="faqList"></div>
-  </div>
-</section>
-
-<!-- ============ CONTACTO ============ -->
-<section class="section section--soft" id="contacto">
-  <div class="wrap contact">
-    <div class="contact__copy">
-      <p class="eyebrow reveal"><span data-island="shiny">Contacto</span></p>
-      <h2 class="h2 reveal" style="--d:.06s">Hablemos de tu proyecto.</h2>
-      <p class="lead reveal" style="--d:.12s">Cuéntanos qué necesitas y te respondemos con una cotización.</p>
-      <ul class="contact__list reveal" style="--d:.18s" id="contactList"></ul>
-    </div>
-
-    <div class="contact__aside">
-      <div class="form reveal" style="--d:.1s">
-        <h3 class="form__cta-title">Escríbenos directamente</h3>
-        <p class="form__hint">Cuéntanos qué necesitas por llamada o correo y te respondemos con una cotización.</p>
-        <div class="form__actions form__actions--col">
-          <a class="btn btn--blue" href="tel:+50433924640">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-            Llamar · +504 3392-4640
-          </a>
-          <a class="btn btn--outline" href="mailto:jfigueroa@justprinthn.com">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z" opacity="0"/><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg>
-            Escribir correo
-          </a>
-        </div>
-      </div>
-
-      <!-- Ubicación -->
-      <div class="map reveal" id="ubicacion" style="--d:.16s">
-        <div class="map__frame">
-          <iframe id="mapFrame" title="Ubicación de Just Print en Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
-        </div>
-        <div class="map__card">
-          <h3>Nuestra ubicación</h3>
-          <p id="mapAddress"></p>
-          <a class="btn btn--blue btn--sm" id="mapLink" href="#" target="_blank" rel="noopener">Cómo llegar</a>
-        </div>
+    <div class="talk__top"><div class="up">
+    <p class="kicker">Contacto</p>
+    <h2>Hablemos de tu proyecto.</h2>
+    <p class="talk__lead">Cuéntanos qué necesitas por llamada o correo y te respondemos con una cotización.</p>
+    <a class="talk__tel" data-tel href="tel:+50433924640">+504 3392-4640</a>
+    <a class="talk__mail" data-mail href="mailto:jfigueroa@justprinthn.com">jfigueroa@justprinthn.com</a>
+    <div class="talk__acts">
+      <h3>Escríbenos directamente</h3>
+      <div class="row">
+        <a class="btn" data-tel-btn href="tel:+50433924640">Llamar</a>
+        <a class="btn btn--line" data-mail-btn href="mailto:jfigueroa@justprinthn.com">Escribir correo</a>
+        <button class="link" type="button" data-copy="tel">Copiar teléfono</button>
+        <button class="link" type="button" data-copy="mail">Copiar correo</button>
       </div>
     </div>
+    </div><div class="talk__card stage" data-scene="card" aria-hidden="true"></div></div>
+    <div class="talk__place up">
+      <div class="talk__info">
+        <h3>Nuestra ubicación</h3><p data-address></p>
+        <a class="btn" data-maps target="_blank" rel="noopener" href="#">Cómo llegar</a>
+        <h3>Horario</h3><p data-hours></p>
+      </div>
+      <iframe data-map title="Ubicación de Just Print en Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+    </div>
   </div>
 </section>
-
 </main>
 
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
+  <button class="sheet__x" type="button" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <div class="sheet__body" id="sheetBody"></div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <!--build:footer-->
-<footer class="footer">
-  <div class="stripe" aria-hidden="true"></div>
-  <div class="wrap footer__inner">
-    <div class="footer__brand">
-      <img src="assets/img/logo-white.png" alt="Just Print. Expertos en lo que hacemos" width="901" height="573" loading="lazy">
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer class="foot" style="--c:#062f5e">
+  <div class="foot__stage stage" data-scene="sign" role="img" aria-label="Just Print"></div>
+  <div class="wrap foot__in up">
+    <div>
+      <p class="foot__tag">Expertos en lo que hacemos</p>
       <p>Diseño, impresión e instalación a nivel nacional en Honduras.</p>
-      <div class="socials" data-socials aria-label="Redes sociales"></div>
+      <div class="social" data-social></div>
     </div>
-    <div class="footer__cols">
-      <div class="footer__col footer__col--wide">
-        <h4>Servicios</h4>
-        <a href="servicios/gran-formato.html">Pequeño y gran formato</a>
-        <a href="servicios/lona.html">Impresión en lona</a>
-        <a href="servicios/viniles.html">Viniles y rotulación</a>
-        <a href="servicios/canvas.html">Canvas</a>
-        <a href="servicios/offset.html">Impresión offset</a>
-        <a href="servicios/estructuras.html">Estructuras metálicas</a>
-        <a href="servicios/letras.html">Letras encajueladas</a>
-        <a href="servicios/muebleria.html">Mueblería</a>
-        <a href="servicios/acrilicos.html">Acrílicos</a>
-        <a href="servicios/copiado.html">Centro de copiado</a>
-        <a href="servicios/display.html">Display publicitario</a>
-        <a href="servicios/promocionales.html">Promocionales</a>
-      </div>
-      <div class="footer__col">
-        <h4>Empresa</h4>
-        <a href="#nosotros">Nosotros</a>
-        <a href="#proceso">Cómo trabajamos</a>
-        <a href="#catalogo">Catálogo</a>
-        <a href="#preguntas">Preguntas frecuentes</a>
-        <a href="#contacto">Contacto</a>
-      </div>
+    <div class="foot__svc"><h2>Servicios</h2><div><a href="servicios/gran-formato.html">Pequeño y gran formato</a><a href="servicios/lona.html">Impresión en lona</a><a href="servicios/viniles.html">Viniles y rotulación</a><a href="servicios/canvas.html">Canvas</a><a href="servicios/offset.html">Impresión offset</a><a href="servicios/estructuras.html">Estructuras metálicas</a><a href="servicios/letras.html">Letras encajueladas</a><a href="servicios/muebleria.html">Mueblería</a><a href="servicios/acrilicos.html">Acrílicos</a><a href="servicios/copiado.html">Centro de copiado</a><a href="servicios/display.html">Display publicitario</a><a href="servicios/promocionales.html">Promocionales</a></div></div>
+    <div>
+      <h2>Empresa</h2>
+      <a href="#nosotros">Nosotros</a>
+      <a href="#proceso">Cómo trabajamos</a>
+      <a href="#catalogo">Catálogo</a>
+      <a href="#preguntas">Preguntas frecuentes</a>
+      <a href="#contacto">Contacto</a>
     </div>
   </div>
-  <div class="wrap footer__legal">
-    <span>© <span data-year>2026</span> Just Print. Todos los derechos reservados.</span>
-    <span class="dev"><span class="dev__circle" data-island="circular" aria-hidden="true"></span><span class="dev__text">Desarrollado por <strong>Ari Ramos</strong></span></span>
-  </div>
+  <div class="wrap foot__legal up"><span>© <span data-year>2026</span> Just Print. Todos los derechos reservados.</span><span>Desarrollado por <strong>Ari Ramos</strong></span></div>
 </footer>
-<button class="totop" id="toTop" type="button" aria-label="Volver arriba">
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-</button>
+<script src="assets/js/config.js?v=202612271443"></script>
+<script src="assets/js/data.js?v=202612271443"></script>
+<script type="module" src="assets/js/app.js?v=202612271443"></script>
 <!--/build:footer-->
-
-<!-- ============ SHEET (detalle de servicio) ============ -->
-<div class="sheet" id="sheet" aria-hidden="true">
-  <div class="sheet__backdrop" data-close></div>
-  <article class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
-    <div class="sheet__grabber" aria-hidden="true"></div>
-    <button class="sheet__close" data-close aria-label="Cerrar">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-    <div class="sheet__media"><img id="sheetImg" src="" alt=""></div>
-    <div class="sheet__body">
-      <p class="sheet__eyebrow" id="sheetEyebrow"></p>
-      <h3 class="sheet__title" id="sheetTitle"></h3>
-      <div class="sheet__text" id="sheetText"></div>
-      <ul class="sheet__list" id="sheetList"></ul>
-      <div class="sheet__actions">
-        <a class="btn btn--blue" id="sheetCta" href="#contacto">Pedir cotización</a>
-        <a class="btn btn--outline" id="sheetPage" href="#">Ver página completa</a>
-      </div>
-    </div>
-  </article>
-</div>
-
-<script src="assets/js/config.js?v=202610101717"></script>
-<script src="assets/js/data.js?v=202610101717"></script>
-<script src="assets/js/common.js?v=202610101717"></script>
-<script src="assets/js/home.js?v=202610101717"></script>
-<script src="assets/vendor/gsap/gsap.min.js"></script>
-<script src="assets/vendor/gsap/ScrollTrigger.min.js"></script>
-<script src="assets/js/motion.js?v=202610101717"></script>
-<script type="module" src="assets/islands/islands.js?v=202610101717"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@ Sitio público de Just Print: **https://justprinthn.com**
 - Se publica solo con **GitHub Pages** cada vez que se sube un cambio a la rama `main` (flujo `.github/workflows/deploy.yml`, tarda ~1 minuto).
 - El HTTPS (candado) lo emite y renueva GitHub automáticamente. No hay certificados que renovar a mano.
 - GoDaddy solo es el registrador del dominio: el DNS de `justprinthn.com` apunta a GitHub Pages. El correo (Google Workspace) no depende de esto.
-- Solo se publican `index.html`, `404.html`, `assets/`, `servicios/`, `sitemap.xml` y `robots.txt`. Los archivos de trabajo (`build.py`, `data/`, `src/`, `package.json`, los `.bat`, este README) nunca quedan visibles en la página.
+- Solo se publican `index.html`, `404.html`, `assets/`, `servicios/`, `sitemap.xml` y `robots.txt`. Los archivos de trabajo (`build.py`, `data/`, `src/`, `tools/`, `package.json`, los `.bat`, este README) nunca quedan visibles en la página.
 
 ## Ver la página en tu PC
 
@@ -17,7 +17,7 @@ Doble clic en **`preview.bat`** → abre `http://localhost:8080` con lo que haya
 ## Cómo actualizar
 
 1. Se editan los archivos (ver abajo).
-2. Doble clic en **`build.bat`**: compila los componentes de React (si Node.js está instalado) y regenera las páginas de servicio, el menú, el pie y el sitemap.
+2. Doble clic en **`build.bat`**: compila el 3D (si Node.js está instalado) y regenera las páginas de servicio, el menú, el pie y el sitemap.
 3. Se revisa con `preview.bat`.
 4. Solo cuando se decide publicar: `git add -A`, `git commit` y `git push` a `main`.
 
@@ -28,31 +28,31 @@ Doble clic en **`preview.bat`** → abre `http://localhost:8080` con lo que haya
 | `assets/js/config.js` | Teléfono, correo, horario, dirección, coordenadas del mapa, redes sociales, preguntas frecuentes, galería, clientes y testimonios. |
 | `data/services.json` | Los 12 servicios (textos, listas, colores). Después de editarlo, correr `build.bat`. |
 | `assets/img/` | Fotos y logos. |
-| `index.html` | Textos fijos de la página principal. |
+| `index.html` | Textos fijos de la página principal (lo que está entre marcas `<!--build:...-->` lo escribe `build.py`). |
 | `assets/css/style.css` | Estilos. |
-| `assets/js/motion.js` | Animaciones con GSAP: tarjetas 3D, botones magnéticos y animaciones al hacer scroll. Si GSAP no carga o el visitante pidió "reducir movimiento", la página funciona igual sin ellas. |
-| `src/islands/` | Componentes de React Bits (espiral del inicio, carrusel circular de servicios, galería que se transforma y botón "mantener para pedir el catálogo"). Se compilan con `npm run build` (o `build.bat`) a `assets/islands/`, que es lo que carga la página. |
-| `assets/vendor/gsap/` | GSAP 3.15.0 (núcleo + ScrollTrigger) guardado dentro del proyecto, sin depender de un CDN. Licencia gratuita de GSAP, permite uso comercial: https://gsap.com/standard-license |
+| `src/` | El 3D. Se compila a `assets/js/app.js`, que es lo que carga la página. |
 
 En `config.js`:
 
-- `GALLERY`: fotos de "Nuestro trabajo" (se transforman de una a otra). Para agregar una, súbela a `assets/img/` (proporción 2:1, como 800×405) y agrega una línea.
+- `GALLERY`: fotos de "Nuestro trabajo" (lonas colgadas de un cable). Para agregar una, súbela a `assets/img/` (proporción 2:1, como 800×405) y agrega una línea.
 - `CLIENTS` / `TESTIMONIALS`: vacíos = esas secciones no aparecen.
-- `SOCIAL`: enlaces de Facebook e Instagram (salen en el pie de página). Vacío = ícono sin enlace.
+- `SOCIAL`: enlaces de Facebook e Instagram (salen en el pie de página). Vacío = no aparece.
 - `hours`: una fila por elemento (por ejemplo, una para lunes a viernes y otra para sábado).
 
-## React y React Bits
+## El 3D (three.js)
 
-La página sigue siendo HTML normal (Google lee todo el texto). Solo cuatro partes son "islas" de React que se montan encima, tomadas de https://reactbits.dev (licencia MIT + Commons Clause: se pueden usar en un sitio comercial, no revenderse; copia en `src/islands/reactbits/LICENSE.md`):
+Un solo lienzo fijo dibuja todas las escenas; cada una se coloca sobre su `<div data-scene="...">`. El color de fondo de cada sección es CSS, y las sombras caen encima.
 
-- **Infinite Spiral**: inicio, los 12 servicios girando (con mouse también se arrastra).
-- **Circular Carousel**: servicios. Tocar el del frente abre el detalle.
-- **Morph Slider** (WebGL): "Nuestro trabajo". Sin WebGL se ve una tira de fotos normal.
-- **Hold Button**: catálogo. Mantener presionado abre un correo para pedirlo.
+| Archivo | Qué hace |
+|---|---|
+| `src/main.js` | Motor, textos y botones. |
+| `src/scenes.js`, `src/stages.js` | Las escenas (inicio, servicios, Honduras, catálogo / proceso, medida, tinta). |
+| `src/film.js` | La toma por la ciudad: guion de cámara en `SCRIPT`, categorías en `CUES`, ritmo en `SPEED`. |
+| `src/city.js`, `src/proc.js` | Ciudad y generación procedural (arte impreso, texturas, relieve, sombras suaves). |
+| `src/kit.js`, `src/products.js` | Materiales y piezas / los 12 productos. |
+| `src/shapes.js` | Logo y mapa como trazos (generado por `tools/make_assets.py`). |
 
-Ronda 2 (`src/islands/round2.jsx`): **Drift Wall** (fondo del inicio), **Tech Text** (título), **Text Loop** (barra bajo el inicio), **Chroma Grid** (servicios bajo el carrusel), **Scroll Stack** (Por qué Just Print), **Scroll Expand** + **Crosshair** (sección "a la medida"), **Card Swap** (Nosotros), **Accordion Gallery** (catálogo), **Magnet Lines** (Preguntas), **Shiny Text** (etiquetas), **Circular Text** ("desarrollado por") y **Jelly Radio** (menú de arriba en escritorio).
-
-Si algo de React falla, se queda el contenido simple del HTML. Para recompilar hace falta Node.js (`npm install` la primera vez, luego `npm run build`). Las miniaturas `assets/img/t-*.webp` (espiral) se hicieron a partir de las fotos `m-*`.
+Para recompilar: `npm install` la primera vez y luego `npm run build`. Sin WebGL la página se lee igual, sin las escenas; con "reducir movimiento" activado casi no hay animación. Licencias: three.js y Lenis (MIT), fuentes Anybody y Hanken Grotesk (OFL), mapa Natural Earth (dominio público).
 
 ## Notas
 
