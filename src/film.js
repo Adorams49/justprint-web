@@ -34,7 +34,7 @@ const SCRIPT = [
 ];
 /* qué categoría se ve en cada tramo */
 export const CUES = [['lona', 3.6], ['viniles', 9.6], ['letras', 16], ['display', 21.4], ['canvas', 26], ['muebleria', 30.6], ['gran-formato', 35.2], ['acrilicos', 39.8], ['offset', 42.3], ['copiado', 44.7], ['promocionales', 47.2], ['estructuras', 54.6]];
-const LAST = 61.5, SPEED = 1.65;                                                   // SPEED: ritmo de la toma
+const LAST = 61.5, SPEED = 2.5;                                                    // SPEED: ritmo de la toma
 
 function sky() {
   const u = { n: { value: 0 }, t: { value: 0 } };
@@ -69,30 +69,30 @@ function hills(seed) {
 }
 
 /* la tienda: abierta al frente y sin techo, para que la cámara entre y salga sin cortes */
-function store() {
+function* store() {
   const g = new THREE.Group(), white = plastic('#f7f9fb'), navy = plastic(INK.navy), w = 1.46, h = .6;
   g.add(box(w, .03, w, wood(), 0, .06, 0, .006), box(w, h, .04, white, 0, .06 + h / 2, -w / 2 + .02, .008), box(.04, h, w, white, -w / 2 + .02, .06 + h / 2, 0, .008), box(.04, h, w, white, w / 2 - .02, .06 + h / 2, 0, .008));
   g.add(box(w + .06, .23, .07, navy, 0, .57, w / 2, .012), box(w + .02, .018, .1, mat(INK.yellow), 0, .452, w / 2 + .01, .004));
   for (const x of [-.71, .71]) g.add(box(.05, .42, .05, navy, x, .26, w / 2, .008));
-  const l = logo3D(.34, { depth: 70, halo: '#fff0b8' }); l.position.set(0, .575, w / 2 + .037); g.add(l);
+  const l = logo3D(.34, { depth: 70, halo: '#fff0b8' }); l.position.set(0, .575, w / 2 + .037); g.add(l); yield;
   const at = (id, s, x, y, z, ry) => { const p = product(id); p.scale.setScalar(s); p.position.set(x, y, z); p.rotation.y = ry; g.add(p); return p; }, F = .077;
-  const items = [at('display', .1, -.43, F, .34, .55), at('canvas', .125, -.62, F, -.14, Math.PI / 2), at('muebleria', .115, -.12, F, -.55, 0), at('gran-formato', .1, .44, F, -.48, -.45)];
-  [['acrilicos', -.17], ['offset', .06], ['copiado', .29], ['promocionales', .52]].forEach(([id, z]) => { g.add(box(.206, .08, .2, white, .575, F + .04, z, .006), box(.212, .008, .207, mat(INK.yellow), .575, F + .086, z, .003)); items.push(at(id, .046, .575, F + .092, z, -Math.PI / 2 + .18)); });
+  const items = []; for (const a of [['display', .1, -.43, F, .34, .55], ['canvas', .125, -.62, F, -.14, Math.PI / 2], ['muebleria', .115, -.12, F, -.55, 0], ['gran-formato', .1, .44, F, -.48, -.45]]) { items.push(at(...a)); yield; }
+  for (const [id, z] of [['acrilicos', -.17], ['offset', .06], ['copiado', .29], ['promocionales', .52]]) { g.add(box(.206, .08, .2, white, .575, F + .04, z, .006), box(.212, .008, .207, mat(INK.yellow), .575, F + .086, z, .003)); items.push(at(id, .046, .575, F + .092, z, -Math.PI / 2 + .18)); yield; }
   return { g, items, logo: l };
 }
 
-export function film(stage, { onCue, still, env }) {
+export function* film(stage, { onCue, still, env }) {
   const small = innerWidth < 720, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 2, .02, 110), seed = (Math.random() * 1e9) | 0;
   const R = { '4,3': 'empty', '4,2': 'plaza', '2,4': 'plaza', '3,4': 'empty', '4,4': 'empty', '2,5': 'plaza', '1,5': 'park', '3,5': 'park' };
-  const c = buildCity(seed, small, { NX: 9, NZ: 7, reserve: R, slab: false, skip: { x: [4], z: [4, 5] } }); scene.add(c.group);
+  const c = yield* buildCity(seed, small, { NX: 9, NZ: 7, reserve: R, slab: false, skip: { x: [4], z: [4, 5] } }); scene.add(c.group);
   scene.environment = env; scene.fog = new THREE.Fog('#d5edf9', 9, 27);
   const land = mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshStandardMaterial({ color: '#9cc64a', roughness: .95 }), 0, -.03, 0); land.rotation.x = -Math.PI / 2; land.castShadow = false;
-  const dome = sky(), sun = new THREE.DirectionalLight('#fff3df', 2.1), hemi = new THREE.HemisphereLight('#ffffff', '#cfd6dd', .55), ring = hills(seed % 999), hc = ring.children.map(m => m.material.color.clone()), hn = new THREE.Color('#0e1f3a'); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
+  yield; const dome = sky(), sun = new THREE.DirectionalLight('#fff3df', 2.1), hemi = new THREE.HemisphereLight('#ffffff', '#cfd6dd', .55), ring = hills(seed % 999), hc = ring.children.map(m => m.material.color.clone()), hn = new THREE.Color('#0e1f3a'); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
   scene.add(land, dome, ring, sun, sun.target, hemi);
-  const shop = store(); scene.add(shop.g);
-  const lona = product('lona'); lona.scale.setScalar(.45); lona.position.set(-4.24, .05, 2.12); scene.add(lona);
-  const truss = product('estructuras'); truss.scale.setScalar(.33); truss.position.set(0, .05, -2.12); scene.add(truss);
-  const van = product('viniles'); van.scale.setScalar(.115); scene.add(van);
+  yield; const shop = yield* store(); scene.add(shop.g);
+  const lona = product('lona'); lona.scale.setScalar(.45); lona.position.set(-4.24, .05, 2.12); scene.add(lona); yield;
+  const truss = product('estructuras'); truss.scale.setScalar(.33); truss.position.set(0, .05, -2.12); scene.add(truss); yield;
+  const van = product('viniles'); van.scale.setScalar(.115); scene.add(van); yield;
 
   // el final se arma según el edificio más alto de esta ciudad
   const T = c.tallest, sx = T.x > 0 ? -1 : 1, K = [...SCRIPT, [62, T.x * .5 + sx * .8, T.t + 1.5, T.z * .5 + 3.2, T.x, T.t - .1, T.z, 4, .85, 38], [66, T.x + sx * 2.4, T.t + 2.3, T.z + 5.2, T.x, T.t - .25, T.z, 5.5, 1, 38], [70, T.x + sx * .9, T.t + 1.7, T.z + 4.5, T.x, T.t - .05, T.z, 5, 1, 34], [78, -9, 5.0, 11, 0, .3, 0, 9, 0, 36]], END = K[K.length - 1][0];
@@ -107,7 +107,7 @@ export function film(stage, { onCue, still, env }) {
   const api = { get playing() { return play; }, toggle() { play = !play; return play; }, at(s) { t = s; }, seek(i) { t = Math.max(0, CUES[i][1] + 1.2); cue = -2; } };
   if (still) t = 6.5;
   return {
-    group: new THREE.Group(), size: null, api, film: true,
+    group: new THREE.Group(), size: null, api, film: true, scene, cam,
     layout(w, h) { W = w; H = h; cam.aspect = w / h; },
     update(q) {
       if (play && q.vis > .18) t = (t + q.dt * SPEED) % END;
@@ -116,7 +116,8 @@ export function film(stage, { onCue, still, env }) {
       cam.position.set(s[0], s[1], s[2]); tgt.set(s[3], s[4], s[5]); cam.position.sub(tgt).multiplyScalar(1 + tall * .28).add(tgt); cam.position.y = Math.max(.12, cam.position.y);
       cam.position.x += q.mx * .03 * s[6]; cam.position.y += q.my * .02 * s[6];
       cam.fov = s[8] + tall * 16; cam.lookAt(tgt); if (cam.aspect > 1.3) cam.setViewOffset(W, H, -W * .1, -H * .01, W, H); else cam.setViewOffset(W, H, 0, H * .1, W, H);   // deja libre la esquina del rótulo
-      const vx = -6.4 + (t - 6) * .655; van.visible = t > 5.5 && t < 21; const inside = t > 14 && t < 60; for (const o of shop.items) o.visible = inside; lona.visible = t < 22 || t > 58; truss.visible = t < 6 || t > 48;   // solo se dibuja lo que la cámara alcanza a ver van.position.set(vx, .005, 1.2);
+      const vx = -6.4 + (t - 6) * .655; van.visible = t > 5.5 && t < 21; const inside = t > 14 && t < 60; for (const o of shop.items) o.visible = inside; lona.visible = t < 22 || t > 58; truss.visible = t < 6 || t > 48;   // solo se dibuja lo que la cámara alcanza a ver
+      van.position.set(vx, .005, 1.2);
       // sol, cielo y niebla
       const r = Math.max(.5, s[6]) * 1.15, px = sun.shadow.mapSize.x / 2 / r, sc = sun.shadow.camera; sun.target.position.copy(tgt); sun.position.copy(tgt).addScaledVector(dir, 12);
       sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.near = 1; sc.far = 26; sc.updateProjectionMatrix(); sun.shadow.radius = 25 * .05 * px; sun.shadow.normalBias = r * .004; sun.shadow.bias = -.0004;
@@ -127,10 +128,11 @@ export function film(stage, { onCue, still, env }) {
       for (const o of [...shop.items, lona, truss]) o.userData.tick?.(q.t, n);
     },
     render(renderer, rect, vw, vh) {                                              // se dibuja solo dentro de su recuadro
-      const y = vh - rect.bottom, on = renderer.autoClear; renderer.autoClear = false;
+      const y = vh - rect.bottom, depth = renderer.state.buffers.depth;
       renderer.setScissorTest(true); renderer.setScissor(rect.left, y, rect.width, rect.height); renderer.setViewport(rect.left, y, rect.width, rect.height);
-      renderer.clearDepth(); renderer.render(scene, cam);
-      renderer.setScissorTest(false); renderer.setViewport(0, 0, vw, vh); renderer.autoClear = on;
+      renderer.render(scene, cam);
+      depth.setMask(true); depth.setClear(0); renderer.clearDepth(); depth.setClear(1);                  // tapa el recuadro: la pared y sus sombras no se calculan debajo del video
+      renderer.setScissorTest(false); renderer.setViewport(0, 0, vw, vh);
     }
   };
 }

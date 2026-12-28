@@ -38,9 +38,10 @@ function facade(style, u) {
 }
 
 /* reserve: manzanas apartadas ('empty', 'plaza' o 'park') · skip: calles sin tráfico */
-export function buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: withSlab = true, skip = { x: [], z: [] } } = {}) {
+export function* buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: withSlab = true, skip = { x: [], z: [] } } = {}) {
   const u = rng(seed), g = new THREE.Group(), B = 1.5, S = .62, P = B + S, W = NX * P + S, D = NZ * P + S;
-  const fac = [0, 1, 2, 3].map(i => facade(i, u)), walls = fac.map(() => new Bucket()), plain = new Bucket(), dark = new Bucket(), signs = [...Array(6)].map(() => new Bucket()), glow = new Bucket();
+  const fac = []; for (let i = 0; i < 4; i++) { fac.push(facade(i, u)); yield; }
+  const walls = fac.map(() => new Bucket()), plain = new Bucket(), dark = new Bucket(), signs = [...Array(6)].map(() => new Bucket()), glow = new Bucket();
   const col = h => new THREE.Color(h), WHITE = col('#ffffff'), tint = ['#ffffff', '#ffffff', '#eaf4fb', '#fdf3d8', '#fbe3ee', '#e9f3d3', '#d5ebf8'].map(col), acc = [INK.magenta, INK.yellow, INK.blue, INK.green, '#f58220', INK.navy].map(col), grey = col('#b9c7d4'), walk = col('#dfe8ef'), grass = col('#a9cf4a');
   const X = i => -W / 2 + S + B / 2 + i * P, Z = j => -D / 2 + S + B / 2 + j * P;
   // base: una maqueta sobre tablero
@@ -79,6 +80,7 @@ export function buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: wit
     }
   }
   for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) {
+    yield;
     const x = X(i), z = Z(j), dx = (i - (NX - 1) / 2) / NX, dz = (j - (NZ - 1) / 2) / NZ, core = Math.exp(-(dx * dx * 9 + (dz + .12) * (dz + .12) * 9)), dense = noise(i * 1.3, j * 1.3, seed % 991);
     const kind = reserve[i + ',' + j], park = kind ? kind === 'park' : dense < .2 && core < .8;
     plain.box(x, 0, z, B, .05, B, park ? grass : walk);
@@ -93,7 +95,8 @@ export function buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: wit
   walls.forEach((b, i) => b.i.length && g.add(b.mesh(fac[i])));
   g.add(plain.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })));
   const shop = new THREE.MeshStandardMaterial({ color: '#12263c', roughness: .15, metalness: .3, emissive: '#ffd58a', emissiveIntensity: 0 }); g.add(dark.mesh(shop));
-  const signM = signs.map((b, i) => { const t = art(1.7, i, i % 2 ? .42 : null), m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#fff', emissiveIntensity: 0, roughness: .6 }); if (b.i.length) g.add(b.mesh(m)); return m; });
+  const signM = []; for (const [i, b] of signs.entries()) { yield; const t = art(1.7, i, i % 2 ? .42 : null), m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#fff', emissiveIntensity: 0, roughness: .6 }); if (b.i.length) g.add(b.mesh(m)); signM.push(m); }
+  yield;
 
   // vegetación, faroles y tinacos: una copia por GPU
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), inst = (geo, m, list, f) => { if (!list.length) return null; const o = new THREE.InstancedMesh(geo, m, list.length); list.forEach((v, i) => { f(v, i); o.setMatrixAt(i, M); }); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; g.add(o); return o; };
@@ -109,13 +112,14 @@ export function buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: wit
   const pools = inst(new THREE.PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2), pool, lamps, p => T(p[0], .062, p[1], 1)); pools.castShadow = pools.receiveShadow = false;
 
   // el rótulo en el edificio más alto
+  yield;
   const logo = logo3D(1.35, { depth: 60, halo: '#fff0b8' }), rack = group2(1.3, tallest); logo.position.set(tallest.x, tallest.t + .55, tallest.z + .05); g.add(logo, rack);
   function group2(w, t) { const o = new THREE.Group(); for (const s of [-.4, 0, .4]) o.add(box(.03, .7, .03, mat('#5b6d80'), t.x + s * w, t.t + .3, t.z, .005)); return o; }
 
   // tráfico: camionetas rotuladas y carros siguen las calles
   const cars = [], paints = ['#ffffff', INK.yellow, INK.magenta, INK.blue, INK.green, '#f58220', '#ffffff'], tire = mat('#15181c'), glass = mat('#0c1a2c', { roughness: .1 }), lampsM = new THREE.MeshBasicMaterial({ color: '#fff7d6' });
   for (let i = 0; i < (small ? 10 : 18); i++) {
-    const van = i % 3 === 0, o = new THREE.Group(), l = van ? .42 : .34, h = van ? .2 : .1, p = mat(paints[i % 7], { roughness: .3 });
+    yield; const van = i % 3 === 0, o = new THREE.Group(), l = van ? .42 : .34, h = van ? .2 : .1, p = mat(paints[i % 7], { roughness: .3 });
     if (van) { const a = new THREE.MeshStandardMaterial({ map: art(1.9, i % 6, .4), roughness: .4 }); o.add(mesh(new THREE.BoxGeometry(l * .72, h, .19), [p, p, p, p, a, a], -.05, .15, 0), box(l * .3, h * .72, .18, p, l * .34, .122, 0, .025), box(.05, .07, .165, glass, l * .43, .155, 0, .01)); }
     else o.add(box(l, h, .17, p, 0, .09, 0, .035), box(l * .52, .075, .15, glass, -.02, .165, 0, .03));
     for (const x of [-.3, .3]) { const w = box(.075, .075, .2, tire, x * l, .042, 0, .03); w.castShadow = false; o.add(w); }

@@ -57,11 +57,13 @@ export function canvasTex(w, h, draw) {
   return t;
 }
 const loader = new THREE.TextureLoader(), imgs = new Map();
+let ready = () => {};
+export const onPhoto = f => { ready = f; };
 /* foto del sitio; aspect recorta como "cover" */
 export function photo(name, aspect) {
   const key = name + (aspect || '');
   if (imgs.has(key)) return imgs.get(key);
-  const t = loader.load(IMG + name, x => { if (aspect) cover(x, aspect); });
+  const t = loader.load(IMG + name, x => { if (aspect) cover(x, aspect); x.image.decode?.().then(() => ready(x), () => {}); });
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
   imgs.set(key, t);
   return t;
@@ -140,7 +142,7 @@ export function art(aspect = 1, variant = 0, logo = null) {
 
 /* ---------- logo en volumen (letras encajueladas) ----------
    width en unidades; .userData.glow(0..1) enciende la luz */
-let geoCache = null;
+let geoCache = null; const halos = new Map();
 function logoGeos(depth) {
   if (!geoCache) geoCache = new Map();
   if (!geoCache.has(depth)) geoCache.set(depth, logoShapes().map(({ color, shape }) => ({
@@ -158,11 +160,11 @@ export function logo3D(width, { depth = 46, side = '#dfe6ec', halo = '#bfe6ff', 
   }
   inner.scale.setScalar(k); g.add(inner);
   const hw = width * 1.5, hh = hw * .75;
-  const tex = canvasTex(768, 576, (c, w, h) => {
+  if (!halos.has(halo)) halos.set(halo, canvasTex(384, 288, (c, w, h) => {
     const lw = w / 1.5; c.shadowColor = halo;
-    for (const b of [90, 50, 24]) { c.shadowBlur = b; c.globalAlpha = .75; drawLogo(c, w / 2, h / 2, lw, halo, halo); }
-  });
-  const hm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+    for (const b of [45, 25, 12]) { c.shadowBlur = b; c.globalAlpha = .75; drawLogo(c, w / 2, h / 2, lw, halo, halo); }
+  }));
+  const hm = new THREE.MeshBasicMaterial({ map: halos.get(halo), transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
   const hal = new THREE.Mesh(new THREE.PlaneGeometry(hw, hh), hm); hal.position.z = -.03; g.add(hal);
   g.userData = { inner, k, halo: hal, glow(v) { hm.opacity = v; hal.visible = v > .01; for (const n in faces) faces[n].emissiveIntensity = v * (n === 'white' ? .9 : .3); } };
   g.userData.glow(0);

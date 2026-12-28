@@ -45,6 +45,7 @@ def head_html(p, title, desc, path, img="assets/img/story-printer.webp", extra="
   <link rel="icon" type="image/png" href="{p}assets/img/favicon.png">
   <link rel="apple-touch-icon" href="{p}assets/img/favicon.png">
   <link rel="preload" href="{p}assets/fonts/jp-wide.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{p}assets/fonts/jp-display.woff2" as="font" type="font/woff2" crossorigin>
   <script>document.documentElement.classList.add('js');try{{document.documentElement.dataset.theme=localStorage.getItem('jp-theme')||'light'}}catch(e){{}}</script>
   <link rel="stylesheet" href="{p}assets/css/style.css?v={BUILD}">
   {extra}"""

@@ -5,7 +5,7 @@ import Lenis from 'lenis';
 import * as S from './scenes.js';
 import { process, measure, ink } from './stages.js';
 import { film, CUES } from './film.js';
-import { clamp, damp, setAniso, INK, BASE, IMG } from './kit.js';
+import { clamp, damp, setAniso, onPhoto, INK, BASE, IMG } from './kit.js';
 import { studio, softShadows } from './proc.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -48,7 +48,8 @@ function boot() {
   catch { root.classList.add('no-gl'); return false; }
   softShadows(innerWidth < 720 ? 10 : 18);
   setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
-  renderer.setClearColor(0, 0);
+  renderer.setClearColor(0, 0); renderer.autoClear = false;  renderer.debug.checkShaderErrors = false;   // preguntar por errores obliga a esperar a la GPU
+  onPhoto(async t => { await nap(); renderer.initTexture(t); });
   renderer.toneMapping = THREE.NoToneMapping;            // colores de tinta sin alterar
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.BasicShadowMap; // el filtro suave lo pone softShadows();
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, 1, 120);
@@ -73,9 +74,51 @@ function resize() {
   const px = (vw < 720 ? 1280 : 2048) / 2 / Math.max(sx, sy); key.shadow.mapSize.set(Math.round(sx * 2 * px), Math.round(sy * 2 * px)); key.shadow.radius = 33 * .15 * px; key.shadow.map?.dispose(); key.shadow.map = null;
 }
 function mount(el, factory, data = {}) {
-  const s = { el, def: null, w: 0, h: 0, group: new THREE.Group() };
-  s.build = () => { if (s.def) return; s.def = factory(el, data); s.group.add(s.def.group); s.group.visible = false; scene.add(s.group); };
+  const s = { el, def: null, w: 0, h: 0, live: false, group: new THREE.Group() };
+  s.build = async () => {
+    let d = factory(el, data); if (d.next) { let q; while (!(q = d.next()).done) await slice(); d = q.value; }     // las escenas pesadas se arman por pasos
+    s.group.add(d.group); s.group.visible = false; scene.add(s.group); s.def = d;
+  };
+  s.prep = () => (s.job ||= prepare(s));
   stages.push(s); return s;
+}
+/* ---------- preparación: compilar y subir a la GPU antes de que la escena se vea, por partes, para no congelar el scroll ---------- */
+const nap = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 16 }) : setTimeout(r, 8)), draws = [], later = [];
+let busy = false, since = 0, hurry = false;
+const slice = async () => { if (performance.now() - since > (hurry ? 16 : 7)) { await nap(); since = performance.now(); } };                   // trabaja unos ms y le devuelve el turno al scroll; más si ya la están esperando en pantalla
+async function toGPU(root, sc = scene, cam = camera) {
+  const seen = new Set(), jobs = [], all = []; root.traverse(o => { if (o.isMesh) all.push(o); });
+  const fresh = o => { const n = [o.material].flat().filter(m => !seen.has(m)); n.forEach(m => seen.add(m)); return n.length; };
+  for (const o of all) if (fresh(o)) { await slice(); jobs.push(renderer.compileAsync(o, cam, sc)); }
+  await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 4000))]);                      // compila en segundo plano
+  const maps = new Set(); root.traverse(o => { for (const m of [o.material].flat()) if (m) for (const v of Object.values(m)) if (v?.isTexture && v.image?.width) maps.add(v); });
+  for (const t of maps) { if (renderer.properties.get(t).__version === t.version) continue; await slice(); renderer.initTexture(t); }
+  if (!stages.some(s => s.live)) return;
+  seen.clear(); let set = new Set(), n = 0; const flush = () => new Promise(r => { draws.push({ set, root, sc, cam, r }); set = new Set(); n = 0; });
+  for (const o of all) { set.add(o); n += fresh(o); if (n > 1 || set.size > 23) await flush(); }
+  if (set.size) await flush();
+}
+async function prepare(s) {
+  await s.build(); const r = s.el.getBoundingClientRect(); s.w = r.width * PX; s.h = r.height * PX; s.def.layout?.(s.w, s.h);
+  const { parts = [], need = 0 } = s.def; for (const p of parts.slice(0, need)) { await nap(); p(); }
+  await (s.def.film ? toGPU(s.def.scene, s.def.scene, s.def.cam) : toGPU(s.group)); s.live = true;
+  for (const p of parts.slice(need)) later.push(async () => { const o = p(); await toGPU(o); });
+}
+/* primer dibujo en un solo píxel: sube la geometría sin que se note */
+function firstDraw() {
+  const j = draws.shift(); if (!j) return; const was = [], off = [], hid = [];
+  for (const s of stages) if (s.group.visible) { off.push(s.group); s.group.visible = false; }
+  for (let o = j.root; o && o !== scene; o = o.parent) { was.push([o, o.visible, o.frustumCulled]); o.visible = true; }
+  j.root.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; if (o.isMesh && !j.set.has(o)) { o.layers.disableAll(); hid.push(o); } });
+  renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(j.sc, j.cam); renderer.setScissorTest(false);
+  for (const [o, v, f] of was.reverse()) { o.visible = v; o.frustumCulled = f; } for (const o of hid) o.layers.set(0); for (const g of off) g.visible = true; j.r();
+}
+/* siempre sigue con la escena más cercana a lo que se está viendo */
+async function work() {
+  if (busy) return; busy = true;
+  const far = s => { const r = s.el.getBoundingClientRect(); return r.top > vh ? r.top - vh : r.bottom < 0 ? -r.bottom * 1.5 : 0; };
+  for (;;) { const s = stages.filter(s => !s.job).sort((a, b) => far(a) - far(b))[0]; if (!s && !later.length) break; hurry = Boolean(s) && !far(s); await nap(); try { await (s ? s.prep() : later.shift()()); } catch (e) { console.error(e); } }
+  busy = false;
 }
 /* ---------- mancha de tinta: el color nuevo de una sección se derrama desde el centro ---------- */
 let wipe = null; const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); probe.canvas.width = probe.canvas.height = 1;
@@ -102,10 +145,11 @@ function wipeTick(dt) {
   u.uP.value.set(cx / vw * 2 - 1, 1 - cy / vh * 2, r.width / vw * 2, r.height / vh * 2); u.uS.value.set(r.width * PX, r.height * PX);
   u.uO.value.set(0, -(q.top + q.height * .55 - cy) * PX); u.uR.value = Math.hypot(vw / 2, vh) * PX; u.uT.value = 1 - Math.pow(1 - wipe.t, 2.2);
 }
-let last = 0, slow = 0, frames = 0;
+let last = 0, slow = 0, frames = 0, drop = false;
 function frame(ms) {
   const t = ms / 1000, dt = Math.min(.05, Math.max(.001, t - last)); last = t;
-  lenis?.raf(ms);
+  if (drop) { drop = false; quality = Math.max(1, quality - .3); renderer.setPixelRatio(Math.min(devicePixelRatio, quality)); }   // antes de dibujar, para que no parpadee
+  lenis?.raf(ms); firstDraw();
   night = damp(night, root.dataset.theme === 'dark' ? 1 : 0, 5, dt);
   mouse.x = damp(mouse.x, mouse.tx, 4, dt); mouse.y = damp(mouse.y, mouse.ty, 4, dt);
   key.intensity = 1.9 - .75 * night; scene.environmentIntensity = .58 - .33 * night;
@@ -115,8 +159,8 @@ function frame(ms) {
   let shot = null;
   for (const s of stages) {
     const r = s.el.getBoundingClientRect(), on = r.width > 0 && r.bottom > -vh * .14 && r.top < vh * 1.14;
-    if (!on) { if (s.def) s.group.visible = false; continue; }
-    s.build(); s.group.visible = true;
+    if (!on || !s.live) { if (s.def) s.group.visible = false; if (on && r.top < vh && r.bottom > 0) work(); continue; }
+    s.group.visible = true;
     const w = r.width * PX, h = r.height * PX, cy = r.top + r.height / 2;
     if (Math.abs(w - s.w) > .02 || Math.abs(h - s.h) > .02) { s.w = w; s.h = h; s.def.layout?.(w, h); }
     if (s.def.size) s.group.scale.setScalar(Math.min(w / s.def.size[0], h / s.def.size[1]));
@@ -124,11 +168,11 @@ function frame(ms) {
     s.def.update({ t, dt, night, wx: wx - s.group.position.x, wy: wy - s.group.position.y, mx: mouse.x, my: mouse.y, vis: clamp(1 - Math.abs(cy - vh / 2) / (vh * .5 + r.height * .3)), p: clamp((vh - r.top) / (vh + r.height)) });
     if (s.def.film && r.bottom > 0 && r.top < vh) shot = [s.def, r];
   }
-  renderer.render(scene, camera); if (shot) shot[0].render(renderer, shot[1], vw, vh);
+  const buf = renderer.state.buffers; buf.depth.setMask(true); buf.color.setMask(true); renderer.clear();   // lo transparente deja la profundidad bloqueada
+  if (shot) shot[0].render(renderer, shot[1], vw, vh); renderer.render(scene, camera);
   // si el equipo no alcanza, baja la resolución antes que la fluidez
-  if (t > 6 && dt < .05) {
-    slow += dt;
-    if (++frames === 90) { if (slow / 90 > .024 && quality > 1) { quality = Math.max(1, quality - .35); renderer.setPixelRatio(Math.min(devicePixelRatio, quality)); } slow = frames = 0; }
+  if (!busy && dt < .05 && devicePixelRatio > 1 && quality > 1) {
+    slow += dt; if (++frames === 45) { drop = slow / 45 > .0195; slow = frames = 0; }
   }
 }
 
@@ -215,15 +259,14 @@ function homePage() {
   });
 
   // proceso
-  const steps = $$('#steps li'); let cur = 0; apis.process = mount(st('process'), process, { still });
+  const steps = $$('#steps li'); let cur = 0;
   const step = i => {
-    cur = (i + 3) % 3; if (api('process')) api('process').step = cur;
+    cur = i;
     steps.forEach((l, k) => { l.classList.toggle('is-on', k === cur); $('button', l).setAttribute('aria-expanded', k === cur); });
   };
-  let auto = !still; const hand = f => { auto = false; f(); };
-  steps.forEach((l, i) => $('button', l).addEventListener('click', () => hand(() => step(i)))); on('step', d => hand(() => step(cur + d)));
-  // la primera vez se cuenta sola: idea, impresión, pared
-  if (auto) new IntersectionObserver((e, o) => { if (!e[0].isIntersecting) return; o.disconnect(); setTimeout(() => auto && step(1), 6200); setTimeout(() => auto && step(2), 12200); }, { threshold: .6 }).observe(st('process'));
+  // la escena lleva el ritmo (un estado cada 3 s, sin fin) y avisa aquí; sin escena, los botones siguen funcionando
+  apis.process = mount(st('process'), process, { still, onStep: step });
+  steps.forEach((l, i) => $('button', l).addEventListener('click', () => api('process') ? api('process').go(i) : step(i))); on('step', d => api('process') ? api('process').step(d) : step((cur + d + 3) % 3));
 
   mount(st('honduras'), S.honduras);
   mount(st('twelve'), S.twelve, { colors: services.map(s => s.color) }); $('[data-count]').textContent = services.length;
@@ -302,13 +345,9 @@ mount($('[data-scene="sign"]'), S.sign);
 if (boot()) {
   resize(); addEventListener('resize', resize);
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mouse.tx = e.clientX / innerWidth * 2 - 1; mouse.ty = 1 - e.clientY / innerHeight * 2; } });
-  const go = () => {
-    renderer.setAnimationLoop(frame);
-    // el resto de las escenas se prepara en ratos libres, para que el scroll no se trabe
-    const idle = window.requestIdleCallback || (f => setTimeout(f, 60)); let i = 0, k = 0;
-    const warm = () => { if (apis.ring && k < services.length) { apis.ring.def.warm(k++); idle(warm); } };
-    const next = () => { const s = stages[i++]; if (s) { s.build(); idle(next); } else warm(); };
-    setTimeout(() => idle(next), still ? 100 : 3200);
+  const go = async () => {
+    await stages[0].prep(); renderer.setAnimationLoop(frame);
+    setTimeout(work, still || !home ? 100 : 1200);                                  // el resto se prepara mientras la impresora saca el titular
   };
   Promise.race([Promise.all([document.fonts.load('900 100px "JP Wide"', 'Expertos'), document.fonts.load('700 40px "JP Display"', 'a')]), new Promise(r => setTimeout(r, 2500))]).then(go, go);
 } else if (lenis) requestAnimationFrame(function f(t) { lenis.raf(t); requestAnimationFrame(f); });

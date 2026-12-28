@@ -7,12 +7,16 @@ const V = THREE.Vector3, seg = (t, a, b) => clamp((t - a) / (b - a));
 const back = t => { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };   // llega y se asienta
 
 /* ===== De la idea a la pared =====
-   El mismo rótulo hace todo el viaje: se dibuja, entra a la impresora, sale impreso y se instala letra por letra. */
-export function process(stage, { still }) {
-  const g = new THREE.Group(), api = { step: 0 }, W = 4.5, H = 2.85, lw = 3.6, k = lw / 856; let s = 0, start = null;
+   El mismo rótulo hace todo el viaje: se dibuja, entra a la impresora, sale impreso y se instala letra por letra.
+   Es un ciclo: al terminar, el rótulo se da vuelta y su reverso es la hoja en blanco del siguiente diseño.
+   s avanza 0 → 1 → 2 → 3, y 3 es exactamente la misma imagen que 0. */
+const HOLD = 3, REST = 8, TIME = [2.2, 2.2, 1.2];                                  // segundos: cada estado · tras elegir uno a mano · cada transición
+export function* process(stage, { still, onStep }) {
+  const g = new THREE.Group(), W = 4.5, H = 2.85, lw = 3.6, k = lw / 856, mod = v => ((v % 3) + 3) % 3; let s = 0, target = 0, clock = 0, wait = HOLD, dw = still ? .9 : 0;
+  const move = (d, hold) => { target += d; clock = 0; wait = hold; onStep(mod(target)); }, api = { go(i) { move(i - mod(target), REST); }, step(d) { move(d, REST); } };
 
   // --- mesa de dibujo ---
-  const desk = new THREE.Group(); g.add(desk);
+  const desk = new THREE.Group(), deskRig = group(desk), piece = new THREE.Group(), pieceRig = group(piece); g.add(deskRig, pieceRig);
   const grid = canvasTex(1125, 712, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.strokeStyle = '#cfe3f2'; c.lineWidth = 2; for (let i = 0; i <= w; i += 37.5) { c.globalAlpha = Math.round(i / 37.5) % 5 ? .5 : 1; c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); } });
   desk.add(box(W, H, .08, mat('#fff'), 0, 0, 0, .02), put(mesh(new THREE.PlaneGeometry(W - .04, H - .04), paper(grid)), 0, 0, .042));
   const shapes = logoShapes(), curves = [], lineM = new THREE.MeshBasicMaterial({ color: INK.navy }), inkOf = { white: INK.navy, magenta: INK.magenta, yellow: INK.yellow, green: INK.green, cyan: INK.blue }; let total = 0;
@@ -20,7 +24,7 @@ export function process(stage, { still }) {
     const c = new THREE.CatmullRomCurve3(q.getPoints().map(p => new V(p.x * k, p.y * k, .07)), true, 'catmullrom', .1), l = c.getLength(), m = new THREE.Mesh(new THREE.TubeGeometry(c, Math.min(200, Math.round(l * 40)), .013, 5, true), lineM);
     curves.push({ m, c, a: total, l, n: m.geometry.index.count }); total += l; desk.add(m);
   }
-  const fills = shapes.map(({ color, shape }) => {                                 // relleno plano que "crece" desde su centro
+  yield; const fills = shapes.map(({ color, shape }) => {                                 // relleno plano que "crece" desde su centro
     const geo = new THREE.ShapeGeometry(shape, 6); geo.computeBoundingBox(); const c = geo.boundingBox.getCenter(new V()); geo.translate(-c.x, -c.y, 0);
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: inkOf[color], roughness: .7 })); m.position.set(c.x * k, c.y * k, .058); m.scale.setScalar(.001); m.receiveShadow = true; desk.add(m); return { m, x: c.x };
   }).sort((a, b) => a.x - b.x);
@@ -28,17 +32,18 @@ export function process(stage, { still }) {
   const pen = group(cyl(.085, 1.35, lacquer(INK.navy), 0, 1.0, 0), cyl(.087, .16, lacquer(INK.yellow), 0, .52, 0), cyl(.085, .3, alu(), 0, .3, 0, .03), cyl(.03, .16, steel(), 0, .08, 0, .004), cyl(.06, .1, steel(), 0, 1.72, 0)); pen.rotation.set(.7, 0, -.55); const penH = group(pen); desk.add(penH);
 
   // --- impresora y hoja impresa ---
+  yield;
   const pr = printer(6.3, 1.2), hd = pr.userData; g.add(pr);
   const ink = canvasTex(1800, 1140, (c, w, h) => { c.fillStyle = INK.blue; c.fillRect(0, 0, w, h); halftone(c, 0, h * .3, w, h * .7, '#1c7fba', 30); drawLogo(c, w / 2, h / 2, w * lw / W); });
-  const N = 44, sheet = strip(W, N, paper(ink), 8), pts = sheet.geometry.attributes.position, uvs = sheet.geometry.attributes.uv; g.add(sheet);
-  const board = box(W, H, .08, mat('#fff'), 0, 0, -.045, .015); g.add(board);
+  yield; const N = 44, sheet = strip(W, N, paper(ink), 8), pts = sheet.geometry.attributes.position, uvs = sheet.geometry.attributes.uv; piece.add(sheet);
+  const board = box(W, H, .08, mat('#fff'), 0, 0, -.045, .015); piece.add(board);
 
   // --- pared de ladrillo, tornillos, letras y lámparas ---
-  const u = rng(7), brick = (bump) => canvasTex(1024, 704, (c, w, h) => { c.fillStyle = bump ? '#333' : '#c9d3dc'; c.fillRect(0, 0, w, h); const bw = 102.4, bh = 44; for (let j = 0; j < 16; j++) for (let i = -1; i < 11; i++) { const v = u(); c.fillStyle = bump ? `hsl(0 0% ${62 + v * 28}%)` : `hsl(${205 + v * 14} ${18 + v * 16}% ${84 + v * 9}%)`; c.beginPath(); c.roundRect(i * bw + (j % 2 ? bw / 2 : 0) + 3, j * bh + 3, bw - 6, bh - 6, 5); c.fill(); } });
+  yield; const u = rng(7), brick = (bump) => canvasTex(1024, 704, (c, w, h) => { c.fillStyle = bump ? '#333' : '#c9d3dc'; c.fillRect(0, 0, w, h); const bw = 102.4, bh = 44; for (let j = 0; j < 16; j++) for (let i = -1; i < 11; i++) { const v = u(); c.fillStyle = bump ? `hsl(0 0% ${62 + v * 28}%)` : `hsl(${205 + v * 14} ${18 + v * 16}% ${84 + v * 9}%)`; c.beginPath(); c.roundRect(i * bw + (j % 2 ? bw / 2 : 0) + 3, j * bh + 3, bw - 6, bh - 6, 5); c.fill(); } });
   const bm = brick(true); bm.colorSpace = THREE.NoColorSpace;
   const wall = group(box(6.7, 4.6, .3, plastic('#e4ebf1'), 0, 0, -.42, .04), mesh(new THREE.PlaneGeometry(6.6, 4.5), new THREE.MeshStandardMaterial({ map: brick(false), bumpMap: bm, bumpScale: 3, roughness: .85 }), 0, 0, -.265)); g.add(wall);
-  const l3 = logo3D(lw, { depth: 62, halo: '#fff0b8' }), letters = [...l3.userData.inner.children].map(m => { m.geometry.computeBoundingBox(); return { m, x: m.geometry.boundingBox.getCenter(new V()).x }; }).sort((a, b) => a.x - b.x); l3.position.z = .012; g.add(l3);
-  const bolts = []; for (const x of [-1, 1]) for (const y of [1, -1]) { const b = group(cyl(.075, .07, steel(), 0, 0, 0, .075, 24), cyl(.045, .03, mat('#5b6875'), 0, .035, 0, .045, 6)); b.rotation.x = Math.PI / 2; b.userData = { x: x * (W / 2 - .18), y: y * (H / 2 - .18) }; bolts.push(b); g.add(b); }
+  yield; const l3 = logo3D(lw, { depth: 62, halo: '#fff0b8' }), letters = [...l3.userData.inner.children].map(m => { m.geometry.computeBoundingBox(); return { m, x: m.geometry.boundingBox.getCenter(new V()).x }; }).sort((a, b) => a.x - b.x); l3.position.z = .012; piece.add(l3);
+  const bolts = []; for (const x of [-1, 1]) for (const y of [1, -1]) { const b = group(cyl(.075, .07, steel(), 0, 0, 0, .075, 24), cyl(.045, .03, mat('#5b6875'), 0, .035, 0, .045, 6)); b.rotation.x = Math.PI / 2; b.userData = { x: x * (W / 2 - .18), y: y * (H / 2 - .18) }; bolts.push(b); piece.add(b); }
   const beamT = canvasTex(128, 256, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,240,190,.85)'); q.addColorStop(1, 'rgba(255,240,190,0)'); c.fillStyle = q; c.beginPath(); c.moveTo(w * .4, 0); c.lineTo(w * .6, 0); c.lineTo(w, h); c.lineTo(0, h); c.fill(); });
   const lamps = [-1.35, 0, 1.35].map(x => {
     const arm = new THREE.CatmullRomCurve3([[0, 0, -.25], [0, .12, .1], [0, .2, .5], [0, .1, .78], [0, -.02, .82]].map(p => new V(...p))), hat = mesh(new THREE.LatheGeometry([[.045, .16], [.07, .12], [.1, .07], [.25, -.06], [.24, -.07], [.08, .05]].map(p => new THREE.Vector2(...p)), 32), lacquer(INK.yellow), 0, -.12, .82); hat.material.side = THREE.DoubleSide;
@@ -46,21 +51,25 @@ export function process(stage, { still }) {
     const beam = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.5), new THREE.MeshBasicMaterial({ map: beamT, transparent: true, opacity: 0, depthWrite: false })); beam.position.set(0, -1.4, .5); beam.rotation.x = -.24;
     const a = group(mesh(new THREE.TubeGeometry(arm, 24, .026, 8), steel()), cyl(.1, .04, steel(), 0, 0, -.25).rotateX(Math.PI / 2), hat, bulb, beam); a.position.set(x, H / 2 + .3, 0); a.userData = { bulb, beam }; wall.add(a); return a;
   });
-  const dim = new THREE.Color('#8d99a5'), lit = new THREE.Color('#fff6d6');
+  const park = new V(W / 2 - .2, -H / 2 + .25, .1), dim = new THREE.Color('#8d99a5'), lit = new THREE.Color('#fff6d6');
 
   return {
     group: g, size: [7.2, 5.3], api,
     update(c) {
-      start ??= c.t;
-      const d = api.step - s, sp = c.dt / (d < 0 ? 1.1 : 2.7); s = still ? api.step : Math.abs(d) <= sp ? api.step : s + Math.sign(d) * sp;
-      const a = clamp(s), b = clamp(s - 1);
-      // 1 · dibujo: trazo, relleno y muestras de color, en ciclo
-      const cyc = s > 0 || still ? .9 : ((c.t - start) * .115) % 1.12, draw = ease(seg(cyc, 0, .55)), leave = ease(seg(a, 0, .3)); let tip = null;
+      if (!still && c.vis > .25 && (clock += c.dt) >= wait) move(1, HOLD);
+      const d = target - s, sp = c.dt / TIME[Math.floor(mod(s + Math.sign(d) * 1e-6))] * Math.max(1, Math.abs(d)) * (d < 0 ? 1.8 : 1);
+      if (still || Math.abs(d) <= sp) s = target = mod(target); else s += Math.sign(d) * sp;
+      const m = mod(s), a = clamp(m), b = clamp(m - 1), w = clamp(m - 2), turned = ease(w), flip = ease(seg(w, .06, .9));
+      // 1 · dibujo: trazo, relleno y muestras de color; empieza de cero cada vez que aparece la hoja en blanco
+      dw = still ? .9 : w > 0 && w < .5 ? 0 : Math.min(.9, dw + c.dt * .41);
+      const cyc = dw, draw = ease(seg(cyc, 0, .55)), leave = ease(seg(a, 0, .3)) * (1 - turned), lift = w > 0 ? 1 - ease(seg(w, .6, 1)) : leave; let tip = null;
       for (const q of curves) { const f = clamp((draw * total - q.a) / q.l); q.m.visible = f > 0; q.m.geometry.setDrawRange(0, Math.floor(q.n * f / 30) * 30); if (f > 0 && f < 1) tip = q.c.getPointAt(f); }
-      fills.forEach((f, i) => { const q = back(seg(cyc, .52 + i * .018, .62 + i * .018)) * (1 - seg(cyc, 1.06, 1.12)); f.m.scale.setScalar(Math.max(.001, q * k)); });
-      chips.forEach((m, i) => { const q = back(seg(cyc, .5 + i * .05, .6 + i * .05)) * (1 - seg(cyc, 1.06, 1.12)); m.scale.setScalar(Math.max(.001, q)); });
-      if (tip) penH.position.lerp(tip, still ? 1 : .4); else penH.position.lerp(new V(W / 2 - .2, -H / 2 + .25, .1), .06); penH.position.z = .08 + (tip ? 0 : .12) + leave * 3; penH.visible = leave < .9;
-      desk.visible = a < .34; desk.position.set(0, leave * 3.1, -leave * 1.0); desk.rotation.set(-.4 * (1 - leave), -.38 * (1 - leave), .05 * (1 - leave));
+      fills.forEach((f, i) => { const q = back(seg(cyc, .52 + i * .018, .62 + i * .018)); f.m.visible = q > 0; f.m.scale.setScalar(Math.max(1e-5, q * k)); });
+      chips.forEach((m, i) => { const q = back(seg(cyc, .5 + i * .05, .6 + i * .05)); m.visible = q > 0; m.scale.setScalar(Math.max(.001, q)); });
+      penH.position.lerp(tip || park, still ? 1 : 1 - Math.exp(-c.dt * (tip ? 40 : 5))); penH.position.z = .08 + (tip ? 0 : .12) + lift * 3; penH.visible = lift < .9;
+      desk.visible = a < .34 || w > 0; deskRig.position.set(0, w > 0 ? 0 : leave * 3.1, w > 0 ? 0 : -leave); deskRig.rotation.set(-.4 * (1 - leave), -.38 * (1 - leave), .05 * (1 - leave)); desk.rotation.y = w > 0 ? (flip - 1) * Math.PI : 0; const nx = Math.sin(flip * Math.PI) * .13, nz = Math.cos(flip * Math.PI) * .13; if (w > 0) desk.position.set(nx * (flip - 1), 0, nz * (flip - 1)); else desk.position.set(0, 0, 0);   // espalda con espalda, sin tocarse
+      if (w > 0) pieceRig.rotation.copy(deskRig.rotation); else pieceRig.rotation.set(0, 0, 0);
+      const thin = seg(flip, .5, 1); piece.rotation.y = flip * Math.PI; piece.position.set(nx * flip, 0, nz * flip); piece.scale.set(1 - thin * .03, 1 - thin * .03, 1 - thin * .97);   // al quedar detrás se aplana: nadie lo ve desaparecer
       // 2 · impresión: baja la impresora, traga el arte y lo saca impreso
       const come = out(seg(a, .04, .3)), go = ease(seg(b, 0, .26)), feed = seg(a, .32, 1), np = 9, fk = feed * np, fed = feed >= 1 ? 1 : (Math.floor(fk) + ease(clamp((fk % 1) * 1.5 - .25))) / np, slot = 1.62, len = Math.max(.02, (H + .12) * fed);
       pr.visible = come > .001 && go < 1; pr.position.set(0, 1.78 + (1 - come) * 4.6 + go * 5, .1); hd.head.position.x = Math.cos(feed < 1 ? fk * Math.PI : np * Math.PI + c.t * .7) * hd.range; hd.beam.material.opacity = feed > 0 && feed < 1 ? .95 : .2;
@@ -71,12 +80,12 @@ export function process(stage, { still }) {
       }
       pts.needsUpdate = uvs.needsUpdate = true; sheet.geometry.computeVertexNormals(); board.visible = flat > .6; board.scale.z = Math.max(.01, seg(flat, .6, 1));
       // 3 · instalación: sube la pared, entran tornillos, caen las letras y se encienden las lámparas
-      const up = out(seg(b, .02, .32)); wall.visible = b > .001; wall.position.y = -(1 - up) * 5.6;
+      const up = out(seg(b, .02, .32)); const away = ease(seg(w, 0, .5)); wall.visible = b > .001 && away < 1; wall.position.set(0, away * .3 - (1 - up) * 5.6, -away * 4); wall.scale.setScalar(Math.max(.001, 1 - away));
       bolts.forEach((o, i) => { const q = seg(b, .34 + i * .035, .46 + i * .035); o.visible = q > 0; o.position.set(o.userData.x, o.userData.y, .03 + (1 - out(q)) * 1.8); o.rotation.y = out(q) * 14; });
       l3.visible = b > .44; letters.forEach((o, i) => { const q = seg(b, .45 + i * .022, .6 + i * .022), e = back(q); o.m.visible = q > 0; o.m.position.z = (1 - e) * 900; o.m.position.y = (1 - out(q)) * 160; o.m.rotation.x = (1 - out(q)) * -.7; });
-      const on = seg(b, .84, 1), fl = on <= 0 ? 0 : on >= 1 ? 1 : [.9, .1, .7, .15, 1, .5, 1][Math.floor(on * 6.9)]; l3.userData.glow(fl * (.55 + c.night * .4));
+      const on = seg(b, .84, 1), fl = on <= 0 ? 0 : on >= 1 ? 1 : [.9, .1, .7, .15, 1, .5, 1][Math.floor(on * 6.9)] * (1 - seg(w, 0, .15)); l3.userData.glow(fl * (.55 + c.night * .4));
       lamps.forEach(l => { l.userData.beam.material.opacity = fl * (.3 + c.night * .3); l.userData.bulb.material.color.copy(dim).lerp(lit, fl); });
-      const turn = ease(clamp(b * 1.4)); g.rotation.set(-c.my * .06, -.2 * leave + turn * -.02 + c.mx * .1, 0); g.position.y = .05;
+      const turn = ease(clamp(b * 1.4)) * (1 - turned); g.rotation.set(-c.my * .06, -.2 * leave + turn * -.02 + c.mx * .1, 0); g.position.y = .05;
     }
   };
 }

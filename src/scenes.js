@@ -134,8 +134,8 @@ export function ribbon(stage, { words }) {
   const g = new THREE.Group(), N = 260, w = 1.25, dots = [INK.magenta, INK.blue, INK.navy, INK.green]; let o, W;
   const tex = canvasTex(4096, 160, (c, a, b) => {
     c.fillStyle = INK.yellow; c.fillRect(0, 0, a, b);
-    const gap = 74; let s = 93, total;
-    do { s--; c.font = `900 ${s}px "JP Wide"`; total = words.reduce((n, t) => n + c.measureText(t).width + gap, 0); } while (total > a);
+    const gap = 74, wide = () => words.reduce((n, t) => n + c.measureText(t).width, 0); c.font = '900 92px "JP Wide"';
+    const s = Math.min(92, Math.floor(92 * (a - gap * words.length) / wide())); c.font = `900 ${s}px "JP Wide"`; const total = wide() + gap * words.length;
     const extra = (a - total) / words.length; let x = gap / 2; c.textBaseline = 'middle';
     words.forEach((t, i) => {
       c.fillStyle = INK.navy; c.fillText(t, x, b / 2 + s * .04); x += c.measureText(t).width;
@@ -204,7 +204,7 @@ export function ring(stage, { services, onChange, onOpen }) {
   return {
     group: g, size: null, api,
     layout(w, h) { W = w; H = h; S = Math.min(h / 5.3, w / 4.9); items[0].load(); },
-    warm(i) { items[i % n].load(); },
+    parts: [0, 1, n - 1, 2, n - 2, ...[...Array(n - 5).keys()].map(i => i + 3)].map(i => () => { items[i].load(); return items[i].h; }), need: 5,
     update(c) {
       if (!drag) pos = still ? target : damp(pos, target, 6, c.dt);
       const near = ((Math.round(pos) % n) + n) % n;
@@ -227,7 +227,7 @@ export function ring(stage, { services, onChange, onOpen }) {
 }
 
 /* ===== 5. Honduras en relieve: láminas recortadas por curvas de nivel ===== */
-export function honduras() {
+export function* honduras() {
   const g = new THREE.Group(), inner = new THREE.Group(), base = .3; g.add(inner); let k = still ? 1.25 : 0;
   const P = (lon, lat) => [(lon + 86.25) * 1.03, (lat - 14.85) * 1.06], tints = [INK.magenta, INK.blue, '#f58220'];
   const m = [plastic('#ffffff'), mat(INK.navy)];
@@ -238,16 +238,17 @@ export function honduras() {
   // relieve procedural: sierra al centro y occidente, planicie en la Mosquitia
   const main = HONDURAS[0], nx = 190, ny = 104, x0 = -89.45, x1 = -83.05, y0 = 12.9, y1 = 16.1, val = new Float32Array(nx * ny), n = main.length / 2;
   const elev = (lon, lat) => {
-    let ins = false, d = 9; for (let a = 0, b = n - 1; a < n; b = a++) { const ax = main[a * 2], ay = main[a * 2 + 1], bx = main[b * 2], by = main[b * 2 + 1]; if ((ay > lat) !== (by > lat) && lon < (bx - ax) * (lat - ay) / (by - ay) + ax) ins = !ins; const vx = bx - ax, vy = by - ay, q = clamp(((lon - ax) * vx + (lat - ay) * vy) / (vx * vx + vy * vy || 1)); d = Math.min(d, Math.hypot(lon - ax - vx * q, lat - ay - vy * q)); }
-    if (!ins) return 0; const r = 1 - Math.abs(2 * fbm(lon * 1.5 + 60, lat * 1.9 + 20, 11, 4) - .95) * 1.5, east = clamp((-84.1 - lon) / 1.7), sula = 1 - .85 * Math.exp(-((lon + 87.9) ** 2 * 14 + (lat - 15.45) ** 2 * 5));
+    let ins = false, d = 81; for (let a = 0, b = n - 1; a < n; b = a++) { const ax = main[a * 2], ay = main[a * 2 + 1], bx = main[b * 2], by = main[b * 2 + 1]; if ((ay > lat) !== (by > lat) && lon < (bx - ax) * (lat - ay) / (by - ay) + ax) ins = !ins; const vx = bx - ax, vy = by - ay, q = clamp(((lon - ax) * vx + (lat - ay) * vy) / (vx * vx + vy * vy || 1)); const ex = lon - ax - vx * q, ey = lat - ay - vy * q; d = Math.min(d, ex * ex + ey * ey); }
+    if (!ins) return 0; d = Math.sqrt(d); const r = 1 - Math.abs(2 * fbm(lon * 1.5 + 60, lat * 1.9 + 20, 11, 4) - .95) * 1.5, east = clamp((-84.1 - lon) / 1.7), sula = 1 - .85 * Math.exp(-((lon + 87.9) ** 2 * 14 + (lat - 15.45) ** 2 * 5));
     return clamp((d - .035) / .24) * (.25 + .75 * r) * (.12 + .88 * east) * sula;
   };
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) val[j * nx + i] = elev(x0 + (x1 - x0) * i / (nx - 1), y0 + (y1 - y0) * j / (ny - 1));
+  for (let j = 0; j < ny; j++) { yield; for (let i = 0; i < nx; i++) val[j * nx + i] = elev(x0 + (x1 - x0) * i / (nx - 1), y0 + (y1 - y0) * j / (ny - 1)); }
   const levels = [.2, .34, .48, .6, .71, .81], cols = ['#e4f1c3', '#c6e07f', '#a3cb3e', '#7fae1f', '#5b8d1c', '#2f6b2b'], dz = .075, layers = [];
-  levels.forEach((L, i) => {
-    const sh = contours(val, nx, ny, L, (x, y) => P(x0 + (x1 - x0) * x / (nx - 1), y0 + (y1 - y0) * y / (ny - 1))); if (!sh.length) return;
+  for (const [i, L] of levels.entries()) {
+    yield; const sh = contours(val, nx, ny, L, (x, y) => P(x0 + (x1 - x0) * x / (nx - 1), y0 + (y1 - y0) * y / (ny - 1))); if (!sh.length) continue;
     const o = mesh(new THREE.ExtrudeGeometry(sh, { depth: dz, bevelEnabled: false, curveSegments: 1 }), mat(cols[i], { roughness: .75 })); o.userData.z = base + i * dz; layers.push(o); inner.add(o);
-  });
+  }
+  yield;
   const top = (lon, lat) => base + levels.filter(L => elev(lon, lat) > L).length * dz + .01;
   const [hx, hy] = P(-88.025, 15.525), hz = top(-88.025, 15.525);                // San Pedro Sula, donde está el taller
   const arcs = [[-87.2, 14.1], [-86.8, 15.75], [-87.2, 13.3], [-88.6, 14.6], [-86.2, 14.8], [-85.9, 15.9], [-84.4, 15.4], [-85.6, 14.2], [-86.5, 16.33]].map(([a, b], i) => {
@@ -294,11 +295,11 @@ export function gallery(stage, { items, onChange }) {
   const api = { step(d) { target = clamp(Math.round(target) + d, 0, n - 1); } };
   const base = new THREE.PlaneGeometry(1, 1, NX, NY).attributes.position.array;
   const wire = rod([-30, 0, 0], [30, 0, 0], .03, steel()); g.add(wire);
-  const set = items.map(() => {
-    const h = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1, NX, NY), c = mesh(geo, paper(null)); c.frustumCulled = false;
+  const set = items.map(it => {
+    const h = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1, NX, NY), c = mesh(geo, paper(photo(it.img, 1.975))); c.frustumCulled = false;
     const clips = [-1, 1].map(() => box(.16, .34, .16, mat(INK.yellow), 0, .02, .02, .03));
     h.add(c, ...clips); g.add(h);
-    return { h, geo, c, clips, loaded: false };
+    return { h, geo, clips };
   });
   dragger(stage, {
     onMove(dx) { drag = true; pos = clamp(pos - dx / (w * 112), -.4, n - .6); target = pos; },
@@ -315,7 +316,6 @@ export function gallery(stage, { items, onChange }) {
       const hh = w / 1.975, y0 = hh / 2 + .12, t = still ? 0 : c.t; wire.position.y = y0;
       set.forEach((s, i) => {
         const d = i - pos, a = Math.abs(d); s.h.visible = a < W / w / 2 + 1.1; if (!s.h.visible) return;
-        if (!s.loaded) { s.loaded = true; s.c.material.map = photo(items[i].img, 1.975); s.c.material.needsUpdate = true; }
         const z = clamp(1 - a) * .5, p = s.geo.attributes.position; s.h.position.set(d * w * 1.1, y0, 0);
         s.clips.forEach((b, j) => { b.position.x = (j ? .4 : -.4) * w; });
         for (let q = 0; q < p.count; q++) {                                       // cuelga de arriba: abajo se mueve más
@@ -330,21 +330,26 @@ export function gallery(stage, { items, onChange }) {
 
 /* ===== 9. Nosotros: piezas montadas en acrílico ===== */
 export function frames(stage, { images }) {
-  const g = new THREE.Group(), n = images.length; let front = 0, spread = 0;
+  const g = new THREE.Group(), n = images.length, X = [.1, .95, -.95, .55, -.4], R = [0, .05, -.06, .035, -.03], Y = d => -1.15 + d * .62, Z = d => 1.5 - d * .55, mix = THREE.MathUtils.lerp;
+  let front = 0, spread = 0, q = 1, queue = 0;
   const all = images.map(im => {
-    const h = group(box(4.3, 2.35, .1, mat('#fff'), 0, 0, 0, .03), plane(4.1, 2.15, paper(photo(im, 4.1 / 2.15)), 0, 0, .056), mesh(new THREE.BoxGeometry(4.5, 2.55, .05), clear('#eaf7ff', .05), 0, 0, .16));
+    const h = group(box(4.3, 2.35, .1, mat('#fff'), 0, 0, 0, .03), plane(4.1, 2.15, paper(photo(im, 4.1 / 2.15)), 0, 0, .056), mesh(new THREE.BoxGeometry(4.5, 2.55, .05), clear('#eaf7ff', .05), 0, 0, .16)); h.children[2].castShadow = false;   // el acrílico es transparente: no oscurece su propia foto
     for (const x of [-1, 1]) for (const y of [-1, 1]) { const b = cyl(.085, .34, steel(), x * 2.1, y * 1.12, .08); b.rotation.x = Math.PI / 2; h.add(b); }
     g.add(h); return h;
   });
-  stage.addEventListener('click', () => { front = (front + 1) % n; });
+  stage.addEventListener('click', () => { queue = Math.min(queue + 1, 2); });
   return {
     group: g, size: [6.9, 5.4],
     update(c) {
-      spread = still ? 1 : damp(spread, clamp(c.vis * 1.6), 3, c.dt); const k = still ? 1e3 : 5;
+      spread = still ? 1 : damp(spread, clamp(c.vis * 1.6), 3, c.dt);
+      q = Math.min(1, q + c.dt / (queue ? .65 : 1.05)); if (q >= 1 && queue) { queue--; front = (front + 1) % n; q = still ? 1 : 0; }
       all.forEach((h, i) => {
-        const d = ((i - front) % n + n) % n;
-        h.position.set(damp(h.position.x, [.1, .95, -.95, .55, -.4][d] * spread, k, c.dt), damp(h.position.y, (-1.15 + d * .62) * spread, k, c.dt), damp(h.position.z, 1.5 - d * .55, k, c.dt));
-        h.rotation.z = damp(h.rotation.z, [0, .05, -.06, .035, -.03][d] * spread, k, c.dt);
+        const d = ((i - front) % n + n) % n; let x, y, z, r;
+        if (d === n - 1) {                                                        // cambia de profundidad solo cuando ya no toca a las demás
+          const go = ease(clamp(q / .46)), come = ease(clamp((q - .54) / .46)); x = q < .5 ? mix(X[0], -6.1, go) : mix(-6.1, X[d], come); y = mix(Y(0), Y(d), ease(q)); r = mix(R[0], R[d], q) + Math.sin(q * Math.PI) * .07;
+          z = mix(Z(0) + .35 * out(clamp(q / .2)), Z(d), clamp((q - .46) / .08));
+        } else { const e = ease(clamp((q - .04 - d * .04) / .42)); x = mix(X[d + 1], X[d], e); y = mix(Y(d + 1), Y(d), e); z = mix(Z(d + 1), Z(d), e); r = mix(R[d + 1], R[d], e); }
+        h.position.set(x * spread, y * spread, z); h.rotation.z = r * spread;
       });
       g.rotation.set(-c.my * .08 + .06, c.mx * .14 - .26, 0);
     }
