@@ -92,7 +92,6 @@ Sin WebGL la página se lee igual, sin las escenas. Si la persona tiene activado
 - [GitHub Pages](https://pages.github.com) publica el sitio con el flujo [`deploy.yml`](.github/workflows/deploy.yml) en cada push a `main`.
 - Solo se publican `index.html`, `404.html`, `assets/`, `servicios/`, `sitemap.xml` y `robots.txt`. El resto se queda en el repositorio.
 - GitHub emite y renueva el HTTPS automáticamente.
-- El dominio está registrado en GoDaddy y su DNS apunta a GitHub Pages.
 
 ## Créditos
 
