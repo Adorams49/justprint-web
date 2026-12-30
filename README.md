@@ -1,62 +1,101 @@
-# Just Print — página web
+# Just Print: página web
 
-Sitio público de Just Print: **https://justprinthn.com**
+Sitio público de Just Print, empresa de impresión digital en Honduras: **[justprinthn.com](https://justprinthn.com)**
 
-## Dónde vive
+[![Inicio de la página: una impresora 3D imprime el titular "Expertos en lo que hacemos."](docs/home.webp)](https://justprinthn.com)
 
-- El código está en este repositorio público (`Adorams49/justprint-web`), separado del repo de la app de operaciones (`Just-Print`).
-- Se publica solo con **GitHub Pages** cada vez que se sube un cambio a la rama `main` (flujo `.github/workflows/deploy.yml`, tarda ~1 minuto).
-- El HTTPS (candado) lo emite y renueva GitHub automáticamente. No hay certificados que renovar a mano.
-- GoDaddy solo es el registrador del dominio: el DNS de `justprinthn.com` apunta a GitHub Pages. El correo (Google Workspace) no depende de esto.
-- Solo se publican `index.html`, `404.html`, `assets/`, `servicios/`, `sitemap.xml` y `robots.txt`. Los archivos de trabajo (`build.py`, `data/`, `src/`, `tools/`, `package.json`, los `.bat`, este README) nunca quedan visibles en la página.
+Es un sitio estático (HTML, CSS y JavaScript) con escenas en 3D hechas con [three.js](https://threejs.org). No usa servidor ni base de datos.
+
+## Qué tiene la página
+
+- **Inicio:** una impresora de gran formato imprime el titular, con un diseño distinto en cada visita.
+- **Recorrido por la ciudad:** una toma continua que muestra las 12 categorías en uso.
+- **Servicios:** carrusel 3D con ventana de detalle. Cada servicio tiene además su propia página en `servicios/`, pensada para Google.
+- **Proceso:** de boceto a impresión y a rótulo instalado, en ciclo continuo.
+- **A la medida:** una lona que se estira para ver el tamaño en metros.
+- **Galería, nosotros, catálogo, preguntas frecuentes y contacto** (con mapa).
+- **Modo claro y oscuro**, con el botón de la lámpara en el menú.
+
+No hay formulario ni descarga del catálogo, a propósito: todo invita a llamar o escribir al correo.
 
 ## Ver la página en tu PC
 
-Doble clic en **`preview.bat`** → abre `http://localhost:8080` con lo que haya en la carpeta en ese momento (aunque no esté subido a GitHub).
+Doble clic en **`preview.bat`**. Abre `http://localhost:8080` con lo que haya en la carpeta en ese momento, aunque no esté subido a GitHub. Necesita [Python](https://www.python.org).
 
 ## Cómo actualizar
 
-1. Se editan los archivos (ver abajo).
-2. Doble clic en **`build.bat`**: compila el 3D (si Node.js está instalado) y regenera las páginas de servicio, el menú, el pie y el sitemap.
-3. Se revisa con `preview.bat`.
-4. Solo cuando se decide publicar: `git add -A`, `git commit` y `git push` a `main`.
+1. Edita los archivos (ver la tabla de abajo).
+2. Doble clic en **`build.bat`**: compila el 3D y regenera las páginas de servicio, el menú, el pie y el sitemap. Sin [Node.js](https://nodejs.org) usa el 3D que ya está compilado.
+3. Revisa el resultado con `preview.bat`.
+4. Cuando quieras publicar, haz commit y `git push` a `main`.
+
+> [!IMPORTANT]
+> Todo lo que se sube a `main` sale en la página real en más o menos un minuto.
 
 ## Dónde editar
 
 | Archivo | Qué contiene |
 |---|---|
-| `assets/js/config.js` | Teléfono, correo, horario, dirección, coordenadas del mapa, redes sociales, preguntas frecuentes, galería, clientes y testimonios. |
-| `data/services.json` | Los 12 servicios (textos, listas, colores). Después de editarlo, correr `build.bat`. |
-| `assets/img/` | Fotos y logos. |
-| `index.html` | Textos fijos de la página principal (lo que está entre marcas `<!--build:...-->` lo escribe `build.py`). |
+| `assets/js/config.js` | Teléfono, correo, horario, dirección, mapa, redes sociales, preguntas frecuentes, galería, clientes y testimonios. No necesita `build.bat`. |
+| `data/services.json` | Los 12 servicios: textos, listas y colores. |
+| `index.html` | Textos fijos de la página principal. |
+| `build.py` | Encabezado, menú, pie y plantilla de las páginas de servicio. También el dominio (`DOMAIN`). |
 | `assets/css/style.css` | Estilos. |
-| `src/` | El 3D. Se compila a `assets/js/app.js`, que es lo que carga la página. |
+| `assets/img/` | Fotos y logos. |
+| `src/` | El 3D. |
 
-En `config.js`:
+**No edites a mano** lo que generan los programas, porque se pierde en la siguiente compilación:
 
-- `GALLERY`: fotos de "Nuestro trabajo" (lonas colgadas de un cable). Para agregar una, súbela a `assets/img/` (proporción 2:1, como 800×405) y agrega una línea.
-- `CLIENTS` / `TESTIMONIALS`: vacíos = esas secciones no aparecen.
-- `SOCIAL`: enlaces de Facebook e Instagram (salen en el pie de página). Vacío = no aparece.
-- `hours`: una fila por elemento (por ejemplo, una para lunes a viernes y otra para sábado).
+- `servicios/`, `404.html`, `sitemap.xml`, `robots.txt` y `assets/js/data.js` (los escribe `build.py`)
+- En `index.html`, lo que está entre las marcas `<!--build:...-->` (también `build.py`)
+- `assets/js/app.js` (sale de `src/`)
 
-## El 3D (three.js)
+### Cambios comunes
 
-Un solo lienzo fijo dibuja todas las escenas; cada una se coloca sobre su `<div data-scene="...">`. El color de fondo de cada sección es CSS, y las sombras caen encima.
+- **Teléfono o correo:** cámbialos en `config.js` y también en `index.html`, donde están escritos como respaldo.
+- **Horario:** `hours` lleva una fila por elemento, por ejemplo una para lunes a viernes y otra para sábado.
+- **Foto en la galería:** súbela a `assets/img/` en proporción 2:1 (como 800×405) y agrega una línea en `GALLERY`.
+- **Clientes y testimonios:** `CLIENTS` y `TESTIMONIALS` están vacíos, por eso esas secciones no aparecen. Al agregar datos se muestran solas.
+- **Redes sociales:** en `SOCIAL`. Un enlace vacío no aparece en el pie.
+- **Servicios:** cambiar textos y colores es seguro. No cambies ni borres un `id` sin buscarlo antes en `src/` y en `config.js`: el recorrido, el catálogo y la galería lo usan, y la página principal puede dejar de funcionar.
+
+## El 3D
+
+Un solo lienzo fijo dibuja las escenas, y cada una se coloca sobre su `<div data-scene="...">`. El color de fondo de cada sección es CSS y las sombras caen encima.
 
 | Archivo | Qué hace |
 |---|---|
 | `src/main.js` | Motor, textos y botones. |
-| `src/scenes.js`, `src/stages.js` | Las escenas (inicio, servicios, Honduras, catálogo / proceso, medida, tinta). |
-| `src/film.js` | La toma por la ciudad: guion de cámara en `SCRIPT`, categorías en `CUES`, ritmo en `SPEED`. |
-| `src/city.js`, `src/proc.js` | Ciudad y generación procedural (arte impreso, texturas, relieve, sombras suaves). |
-| `src/kit.js`, `src/products.js` | Materiales y piezas / los 12 productos. |
-| `src/shapes.js` | Logo y mapa como trazos (generado por `tools/make_assets.py`). |
+| `src/scenes.js` | La mayoría de las escenas: inicio, servicios, mapa de Honduras, galería, catálogo, contacto y pie. |
+| `src/stages.js` | Proceso, lona a la medida y tinta líquida. |
+| `src/film.js` | Recorrido por la ciudad, con su propia cámara: guion en `SCRIPT`, categorías en `CUES`, ritmo en `SPEED`. |
+| `src/city.js` | La ciudad, distinta en cada visita. |
+| `src/products.js` | Los 12 productos modelados. |
+| `src/kit.js` | Materiales y piezas básicas. |
+| `src/proc.js` | Arte impreso, texturas y sombras suaves, todo calculado. |
+| `src/shapes.js` | Logo, letras y mapa como trazos. Lo genera `tools/make_assets.py`. |
 
-Para recompilar: `npm install` la primera vez y luego `npm run build`. Sin WebGL la página se lee igual, sin las escenas; con "reducir movimiento" activado casi no hay animación. Licencias: three.js y Lenis (MIT), fuentes Anybody y Hanken Grotesk (OFL), mapa Natural Earth (dominio público).
+Para trabajar en el 3D:
 
-## Notas
+```bash
+npm install      # solo la primera vez
+npm run watch    # recompila al guardar
+npm run build    # versión final, antes de publicar
+```
 
-- No hay formulario ni descarga del catálogo: todo invita a llamar o escribir al correo.
-- Los subdominios `cpanel/ftp/webdisk/whm.justprinthn.com` dejaron de funcionar (apuntaban al hosting viejo). El panel de GoDaddy se usa desde "Mis productos".
-- El sitio viejo sigue de respaldo en el hosting de GoDaddy (`respaldo_sitio_anterior/`). Ahí también quedaron archivos sueltos de la renovación manual de HTTPS (ya no se usan) que se pueden borrar cuando se entre al panel.
-- `build.py` tiene `DOMAIN = "https://justprinthn.com"` para el sitemap y Google.
+GitHub **no** compila el 3D: después de cambiar `src/` hay que correr `npm run build` (o `build.bat`) e incluir `assets/js/app.js` en el commit.
+
+Sin WebGL la página se lee igual, sin las escenas. Si la persona tiene activado "reducir movimiento", casi no hay animación.
+
+## Publicación
+
+- [GitHub Pages](https://pages.github.com) publica el sitio con el flujo [`deploy.yml`](.github/workflows/deploy.yml) en cada push a `main`.
+- Solo se publican `index.html`, `404.html`, `assets/`, `servicios/`, `sitemap.xml` y `robots.txt`. El resto se queda en el repositorio.
+- GitHub emite y renueva el HTTPS automáticamente.
+- El dominio está registrado en GoDaddy y su DNS apunta a GitHub Pages.
+
+## Créditos
+
+Desarrollado por **Ari Ramos**.
+
+three.js y Lenis (licencia MIT) · fuentes Anybody y Hanken Grotesk (OFL) · mapa de Natural Earth (dominio público).
