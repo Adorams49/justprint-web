@@ -86,22 +86,22 @@ function mount(el, factory, data = {}) {
 const nap = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 16 }) : setTimeout(r, 8)), draws = [], later = [];
 let busy = false, since = 0, hurry = false;
 const slice = async () => { if (performance.now() - since > (hurry ? 16 : 7)) { await nap(); since = performance.now(); } };                   // trabaja unos ms y le devuelve el turno al scroll; más si ya la están esperando en pantalla
-async function toGPU(root, sc = scene, cam = camera) {
+async function toGPU(root, sc = scene, cam = camera, rt = null) {                     // rt: si la escena se dibuja en una textura, sus materiales se compilan para esa salida
   const seen = new Set(), jobs = [], all = []; root.traverse(o => { if (o.isMesh) all.push(o); });
   const fresh = o => { const n = [o.material].flat().filter(m => !seen.has(m)); n.forEach(m => seen.add(m)); return n.length; };
-  for (const o of all) if (fresh(o)) { await slice(); jobs.push(renderer.compileAsync(o, cam, sc)); }
+  for (const o of all) if (fresh(o)) { await slice(); renderer.setRenderTarget(rt); jobs.push(renderer.compileAsync(o, cam, sc)); renderer.setRenderTarget(null); }
   await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 4000))]);                      // compila en segundo plano
   const maps = new Set(); root.traverse(o => { for (const m of [o.material].flat()) if (m) for (const v of Object.values(m)) if (v?.isTexture && v.image?.width) maps.add(v); });
   for (const t of maps) { if (renderer.properties.get(t).__version === t.version) continue; await slice(); renderer.initTexture(t); }
   if (!stages.some(s => s.live)) return;
-  seen.clear(); let set = new Set(), n = 0; const flush = () => new Promise(r => { draws.push({ set, root, sc, cam, r }); set = new Set(); n = 0; });
+  seen.clear(); let set = new Set(), n = 0; const flush = () => new Promise(r => { draws.push({ set, root, sc, cam, rt, r }); set = new Set(); n = 0; });
   for (const o of all) { set.add(o); n += fresh(o); if (n > 1 || set.size > 23) await flush(); }
   if (set.size) await flush();
 }
 async function prepare(s) {
   await s.build(); const r = s.el.getBoundingClientRect(); s.w = r.width * PX; s.h = r.height * PX; s.def.layout?.(s.w, s.h);
   const { parts = [], need = 0 } = s.def; for (const p of parts.slice(0, need)) { await nap(); p(); }
-  await (s.def.film ? toGPU(s.def.scene, s.def.scene, s.def.cam) : toGPU(s.group)); s.live = true;
+  await (s.def.film ? toGPU(s.def.scene, s.def.scene, s.def.cam, s.def.target) : toGPU(s.group)); s.live = true;
   for (const p of parts.slice(need)) later.push(async () => { const o = p(); await toGPU(o); });
 }
 /* primer dibujo en un solo píxel: sube la geometría sin que se note */
@@ -110,7 +110,8 @@ function firstDraw() {
   for (const s of stages) if (s.group.visible) { off.push(s.group); s.group.visible = false; }
   for (let o = j.root; o && o !== scene; o = o.parent) { was.push([o, o.visible, o.frustumCulled]); o.visible = true; }
   j.root.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; if (o.isMesh && !j.set.has(o)) { o.layers.disableAll(); hid.push(o); } });
-  renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(j.sc, j.cam); renderer.setScissorTest(false);
+  if (j.rt) { renderer.setRenderTarget(j.rt); renderer.render(j.sc, j.cam); renderer.setRenderTarget(null); }   // esa textura todavía mide 4 px
+  else { renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(j.sc, j.cam); renderer.setScissorTest(false); }
   for (const [o, v, f] of was.reverse()) { o.visible = v; o.frustumCulled = f; } for (const o of hid) o.layers.set(0); for (const g of off) g.visible = true; j.r();
 }
 /* siempre sigue con la escena más cercana a lo que se está viendo */
@@ -317,7 +318,7 @@ function homePage() {
   // la toma: rótulo con la categoría que se está viendo
   const cap = $('#filmCap'), ticks = $('#filmTicks'), pause = $('#filmPause');
   ticks.innerHTML = CUES.map(([id], i) => `<button type="button" data-i="${i}" aria-label="${esc(services[indexOf(id)].title)}"></button>`).join('');
-  apis.film = mount(st('film'), film, { still, get env() { return scene.environment; }, onCue(i) {
+  apis.film = mount(st('film'), film, { still, get env() { return scene.environment; }, get renderer() { return renderer; }, get busy() { return busy; }, onCue(i) {
     cap.classList.toggle('is-on', i >= 0); $$('button', ticks).forEach((b, k) => b.classList.toggle('is-on', k === i)); if (i < 0) return;
     const s = services[indexOf(CUES[i][0])]; cap.href = svcUrl(s.id); cap.innerHTML = `<strong>${esc(s.title)}</strong><span>${esc(s.sub)}</span>`; cap.style.setProperty('--tag', s.color); cap.getAnimations().forEach(a => a.cancel()); if (!still) cap.animate([{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' });
   } });

@@ -141,7 +141,7 @@ export function art(aspect = 1, variant = 0, logo = null) {
 }
 
 /* ---------- logo en volumen (letras encajueladas) ----------
-   width en unidades; .userData.glow(0..1) enciende la luz */
+   width en unidades; .userData.glow(0..1, k) enciende la luz; k > 1 la vuelve HDR para que resplandezca */
 let geoCache = null; const halos = new Map();
 function logoGeos(depth) {
   if (!geoCache) geoCache = new Map();
@@ -166,7 +166,7 @@ export function logo3D(width, { depth = 46, side = '#dfe6ec', halo = '#bfe6ff', 
   }));
   const hm = new THREE.MeshBasicMaterial({ map: halos.get(halo), transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
   const hal = new THREE.Mesh(new THREE.PlaneGeometry(hw, hh), hm); hal.position.z = -.03; g.add(hal);
-  g.userData = { inner, k, halo: hal, glow(v) { hm.opacity = v; hal.visible = v > .01; for (const n in faces) faces[n].emissiveIntensity = v * (n === 'white' ? .9 : .3); } };
+  g.userData = { inner, k, halo: hal, glow(v, k = 1) { hm.opacity = v / Math.sqrt(k); hal.visible = v > .01; for (const n in faces) faces[n].emissiveIntensity = v * k * (n === 'white' ? .9 : .3); } };
   g.userData.glow(0);
   return g;
 }

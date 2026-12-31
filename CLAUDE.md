@@ -56,7 +56,7 @@ The same bundle runs on every page: `data-page` on `<body>` selects home behavio
 
 Scenes are built lazily, nearest to the viewport first, and shaders and textures are uploaded before a scene is shown so scrolling does not stall. Heavy factories are therefore generators that `yield` between steps, and `parts`/`need` defers pieces. Keep new heavy work sliced the same way.
 
-`src/film.js` is the exception: a continuous camera shot through a procedural city, with its own scene and camera, drawn scissored into its section. `SCRIPT` is the camera path, `CUES` the second at which each category appears (the two must agree), `SPEED` the pace.
+`src/film.js` is the exception: a continuous camera shot through a procedural city, with its own scene and camera, drawn scissored into its section. `SCRIPT` is the camera path, `CUES` the second at which each category appears (the two must agree), `SPEED` the pace. It renders through `cinema()` in `src/post.js` (HDR target, planar floor mirror, volumetric rays, bloom, grading) with quality tiers that step down on slow devices; floors must go through `reflective()` and `reflects()`, and its shaders must output linear colour.
 
 ## Behaviour to preserve
 

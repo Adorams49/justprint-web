@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { INK, mat, plastic, steel, wood, box, mesh, group, logo3D, clamp, damp } from './kit.js';
 import { product } from './products.js';
-import { fbm } from './proc.js';
+import { fbm, turf } from './proc.js';
 import { buildCity } from './city.js';
+import { cinema, reflective, reflects } from './post.js';
 
 /* Guion: [segundo, cámara xyz, mirada xyz, radio de sombra, noche 0..1, lente] */
 const SCRIPT = [
@@ -49,31 +50,38 @@ function sky() {
       float f( vec2 v ){ return no( v ) * .5 + no( v * 2.1 ) * .27 + no( v * 4.3 ) * .15 + no( v * 8.7 ) * .08; }
       vec3 mix3( vec3 a, vec3 b, vec3 c, float k ){ return k < .5 ? mix( a, b, k * 2. ) : mix( b, c, k * 2. - 1. ); }
       void main(){ vec3 e = normalize( d ); float y = max( e.y, 0. );
-        vec3 low = mix3( vec3( .85, .95, 1. ), vec3( 1., .68, .45 ), vec3( .2, .27, .5 ), n ), top = mix3( vec3( .16, .56, .86 ), vec3( .25, .3, .62 ), vec3( .012, .035, .1 ), n );
+        vec3 low = mix3( vec3( .85, .95, 1. ), vec3( 1., .66, .4 ), vec3( .27, .38, .7 ), n ), top = mix3( vec3( .16, .56, .86 ), vec3( .3, .3, .68 ), vec3( .04, .09, .26 ), n ); float vi = max( 0., 1. - abs( n - .74 ) * 4. ); low += vec3( .1, - .05, .2 ) * vi; top += vec3( .06, - .03, .12 ) * vi;   // violeta entre el naranja y la noche
         vec3 c = mix( low, top, pow( clamp( y * 1.5, 0., 1. ), .55 ) );
         vec2 q = e.xz / ( e.y + .16 ); float cl = smoothstep( .47, .78, f( q * 1.1 + t * .02 ) ) * smoothstep( .02, .2, e.y );
         c = mix( c, mix3( vec3( 1. ), vec3( 1., .75, .66 ), vec3( .16, .2, .36 ), n ), cl * .85 );
         float s = pow( max( dot( e, normalize( vec3( -.75, .22, -.62 ) ) ), 0. ), 60. ); c += vec3( 1., .75, .4 ) * s * ( 1. - abs( n - .45 ) * 1.6 ) * .7;
         c += step( .9975, h( floor( e.xz / ( e.y + .4 ) * 150. ) ) ) * smoothstep( .7, 1., n ) * y;
-        gl_FragColor = vec4( c, 1. ); }`
+        gl_FragColor = vec4( pow( max( c, 0. ), vec3( 2.2 ) ) * ( 1. + s * .8 ), 1. ); }`          // la salida es lineal: el color final lo da la gradación
   }));
   m.renderOrder = -5; m.userData.u = u; return m;
 }
-/* sierra del Merendón: anillo de cerros calculado con ruido */
-function hills(seed) {
-  const N = 160, R = [15.5, 19, 24], g = new THREE.Group();
-  R.forEach((r, k) => {
-    const p = [], ix = []; for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, back = .55 + .45 * Math.max(0, -Math.sin(a)), h = (1.0 + k * .9 + fbm(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + k * 7, seed, 5) * (3 + k * 1.5)) * back; p.push(Math.cos(a) * (r - 3), -.3, Math.sin(a) * (r - 3), Math.cos(a) * r, h, Math.sin(a) * r); if (i < N) { const b = i * 2; ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setIndex(ix); geo.computeVertexNormals();
-    g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: ['#7fae3a', '#4f8f45', '#3b7a6a'][k], side: THREE.DoubleSide })));
-  });
+/* sierra del Merendón: anillo de cerros calculado con ruido, con lomas, quebradas y manchas de bosque */
+function* hills(seed) {
+  const N = 220, M = 9, R = [15.5, 19, 24], g = new THREE.Group(), tone = new THREE.Color(), wood = new THREE.Color('#5f8f3c');
+  for (let k = 0; k < 3; k++) {
+    const r = R[k], p = [], c = [], ix = []; for (let i = 0; i <= N; i++) {
+      const a = i / N * Math.PI * 2, back = .55 + .45 * Math.max(0, -Math.sin(a)), h = (1.0 + k * .9 + fbm(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + k * 7, seed, 5) * (3 + k * 1.5)) * back;
+      for (let j = 0; j <= M; j++) {
+        const f = j / M, q = r - 3 * (1 - f), x = Math.cos(a) * q, z = Math.sin(a) * q, w = Math.sin(f * Math.PI), n = fbm(x * .9 + 40, z * .9 + 40, seed + 5, 4); p.push(x, -.3 + (h + .3) * f * (.72 + .28 * f) + (n - .47) * 1.5 * w * back, z);
+        tone.set('#ffffff').lerp(wood, Math.min(1, Math.max(0, (n - .42) * 4))); c.push(tone.r, tone.g, tone.b);
+        if (i < N && j < M) { const b = i * (M + 1) + j; ix.push(b, b + 1, b + M + 1, b + 1, b + M + 2, b + M + 1); }
+      }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.setIndex(ix); geo.computeVertexNormals();
+    g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: ['#8dbd43', '#5a9f4e', '#458c78'][k], vertexColors: true, side: THREE.DoubleSide }))); yield;
+  }
   return g;
 }
 
 /* la tienda: abierta al frente y sin techo, para que la cámara entre y salga sin cortes */
 function* store() {
   const g = new THREE.Group(), white = plastic('#f7f9fb'), navy = plastic(INK.navy), w = 1.46, h = .6;
-  g.add(box(w, .03, w, wood(), 0, .06, 0, .006), box(w, h, .04, white, 0, .06 + h / 2, -w / 2 + .02, .008), box(.04, h, w, white, -w / 2 + .02, .06 + h / 2, 0, .008), box(.04, h, w, white, w / 2 - .02, .06 + h / 2, 0, .008));
+  const floor = reflects(box(w, .03, w, reflective(wood().clone(), { base: .1, gain: .55, blur: 1.6 }), 0, .06, 0, .006)); g.add(floor, box(w, h, .04, white, 0, .06 + h / 2, -w / 2 + .02, .008), box(.04, h, w, white, -w / 2 + .02, .06 + h / 2, 0, .008), box(.04, h, w, white, w / 2 - .02, .06 + h / 2, 0, .008));
   g.add(box(w + .06, .23, .07, navy, 0, .57, w / 2, .012), box(w + .02, .018, .1, mat(INK.yellow), 0, .452, w / 2 + .01, .004));
   for (const x of [-.71, .71]) g.add(box(.05, .42, .05, navy, x, .26, w / 2, .008));
   const l = logo3D(.34, { depth: 70, halo: '#fff0b8' }); l.position.set(0, .575, w / 2 + .037); g.add(l); yield;
@@ -83,13 +91,22 @@ function* store() {
   return { g, items, logo: l };
 }
 
-export function* film(stage, { onCue, still, env }) {
+/* el cielo de esta ciudad como mapa de reflejos para vidrios y pintura */
+function skyEnv(renderer) {
+  const s = new THREE.Scene(), d = sky(), pm = new THREE.PMREMGenerator(renderer), g = new THREE.Mesh(new THREE.CircleGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#7d8c99' })), sun = new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(14, 12.6, 10) }));
+  g.position.y = -1.5; sun.position.set(-20, 22, 25); s.add(d, g, sun); const t = pm.fromScene(s, .01).texture; pm.dispose(); return t;
+}
+
+export function* film(stage, data) {
+  const { onCue, still, env } = data;
   const small = innerWidth < 720, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 2, .02, 110), seed = (Math.random() * 1e9) | 0;
   const R = { '4,3': 'empty', '4,2': 'plaza', '2,4': 'plaza', '3,4': 'empty', '4,4': 'empty', '2,5': 'plaza', '1,5': 'park', '3,5': 'park' };
   const c = yield* buildCity(seed, small, { NX: 9, NZ: 7, reserve: R, slab: false, skip: { x: [4], z: [4, 5] } }); scene.add(c.group);
   scene.environment = env; scene.fog = new THREE.Fog('#d5edf9', 9, 27);
   const land = mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshStandardMaterial({ color: '#9cc64a', roughness: .95 }), 0, -.03, 0); land.rotation.x = -Math.PI / 2; land.castShadow = false;
-  yield; const dome = sky(), sun = new THREE.DirectionalLight('#fff3df', 2.1), hemi = new THREE.HemisphereLight('#ffffff', '#cfd6dd', .55), ring = hills(seed % 999), hc = ring.children.map(m => m.material.color.clone()), hn = new THREE.Color('#0e1f3a'); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
+  const tuft = turf(); for (const k of ['map', 'normalMap', 'roughnessMap']) { land.material[k] = tuft[k].clone(); land.material[k].repeat.set(60, 60); }
+  yield; const post = cinema(small); if (post.supported(data.renderer)) { const sk = skyEnv(data.renderer); for (const m of c.glassy) m.envMap = sk; post.warm(data.renderer); } yield;
+  const dome = sky(), sun = new THREE.DirectionalLight('#fff3df', 2.1), hemi = new THREE.HemisphereLight('#ffffff', '#cfd6dd', .55), ring = yield* hills(seed % 999), hc = ring.children.map(m => m.material.color.clone()), hn = new THREE.Color('#1d3f6e'); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
   scene.add(land, dome, ring, sun, sun.target, hemi);
   yield; const shop = yield* store(); scene.add(shop.g);
   const lona = product('lona'); lona.scale.setScalar(.45); lona.position.set(-4.24, .05, 2.12); scene.add(lona); yield;
@@ -105,14 +122,15 @@ export function* film(stage, { onCue, still, env }) {
     for (let k = 1; k < 10; k++) { const ma = (b[k] - p[k]) / (h + hp) * h * pull(i), mb = (q[k] - a[k]) / (h + hq) * h * pull(i + 1); v[k - 1] = (2 * s3 - 3 * s2 + 1) * a[k] + (s3 - 2 * s2 + s) * ma + (-2 * s3 + 3 * s2) * b[k] + (s3 - s2) * mb; }
     return v;
   }
-  let t = 0, cue = -2, play = !still, to = null, W = 1, H = 1; const tgt = new THREE.Vector3(), day = new THREE.Color('#d5edf9'), dusk = new THREE.Color('#f0b08c'), dark = new THREE.Color('#24365f'), sunD = new THREE.Color('#fff3df'), sunK = new THREE.Color('#ff9d5c'), moon = new THREE.Color('#7f9fe0'), dir = new THREE.Vector3(-.5, .75, .62).normalize();
+  let t = 0, cue = -2, play = !still, to = null, W = 1, H = 1; const tgt = new THREE.Vector3(), day = new THREE.Color('#d5edf9'), dusk = new THREE.Color('#f2a08f'), mauve = new THREE.Color('#a0628a'), dark = new THREE.Color('#2f4f8c'), sunD = new THREE.Color('#fff3df'), sunK = new THREE.Color('#ff9d5c'), moon = new THREE.Color('#86a8f0'), violet = new THREE.Color('#8a5fa8'), dir = new THREE.Vector3(), noon = new THREE.Vector3(-.5, .75, .62).normalize(), low = new THREE.Vector3(-.86, .4, .3).normalize(), late = new THREE.Vector3(-.45, .8, .4).normalize();
+  const look = { y: 0, wet: 0, n: 0, sun, rays: 0, reach: 1, fall: 1, time: 0, get busy() { return data.busy; } };
   const api = { get playing() { return play; }, toggle() { play = !play; return play; }, at(s) { t = s; cut = true; }, seek(i) { t = Math.max(0, CUES[i][1] + 1.2); cue = -2; cut = true; } };
   /* el camión sigue el guion y no frena: los carros le ceden el paso en cada cruce de su calle (z = 1.06) */
   let cut = false; const mine = z => Math.abs(z - 1.06) < .1, PAD = .7;
   const yields = (x, z, secs) => { if (!mine(z)) return false; const at = 6 + (x + 6.4) / .655; return at < 22 && ((at + PAD - t) % END + END) % END < secs * SPEED + PAD * 2; };
   if (still) t = 6.5;
   return {
-    group: new THREE.Group(), size: null, api, film: true, scene, cam,
+    group: new THREE.Group(), size: null, api, film: true, scene, cam, target: post.supported(data.renderer) ? post.target : null, post,
     layout(w, h) { W = w; H = h; cam.aspect = w / h; },
     update(q) {
       if (play && q.vis > .18) t = (t + q.dt * SPEED) % END;
@@ -124,19 +142,21 @@ export function* film(stage, { onCue, still, env }) {
       const vx = -6.4 + (t - 6) * .655; van.visible = t > 5.5 && t < 21; const inside = t > 14 && t < 60; for (const o of shop.items) o.visible = inside; lona.visible = t < 22 || t > 58; truss.visible = t < 6 || t > 48;   // solo se dibuja lo que la cámara alcanza a ver
       van.position.set(vx, .005, 1.2); for (const w of van.userData.wheels) w.rotation.z = -w.userData.side * vx / (.445 * .115) * .5;   // ruedan con el avance; a la mitad del giro real, que a esta velocidad parpadea o parece ir al revés
       // sol, cielo y niebla
+      if (n < .5) dir.copy(noon).lerp(low, n * 2); else dir.copy(low).lerp(late, n * 2 - 1); dir.normalize();    // el sol baja al atardecer y alarga las sombras; después entra la luna
       const r = Math.max(.5, s[6]) * 1.15, px = sun.shadow.mapSize.x / 2 / r, sc = sun.shadow.camera; sun.target.position.copy(tgt); sun.position.copy(tgt).addScaledVector(dir, 12);
       sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.near = 1; sc.far = 26; sc.updateProjectionMatrix(); sun.shadow.radius = 25 * .05 * px; sun.shadow.normalBias = r * .004; sun.shadow.bias = -.0004;
       const lerp3 = (o, a, b, c) => n < .5 ? o.copy(a).lerp(b, n * 2) : o.copy(b).lerp(c, n * 2 - 1);
-      lerp3(sun.color, sunD, sunK, moon); lerp3(scene.fog.color, day, dusk, dark); sun.intensity = 1.85 - 1.45 * n; hemi.intensity = .45 - .3 * n; land.material.color.set('#9cc64a').lerp(hn, n * .8); scene.environmentIntensity = .62 - .4 * n; ring.children.forEach((m, i) => m.material.color.copy(hc[i]).lerp(hn, n * .8)); dome.userData.u.n.value = n; dome.userData.u.t.value = q.t;
+      lerp3(sun.color, sunD, sunK, moon); lerp3(scene.fog.color, day, dusk, dark); scene.fog.color.lerp(violet, Math.max(0, .55 - Math.abs(n - .74) * 2.2)); sun.intensity = 2.15 - 1.25 * n; hemi.intensity = .4 - .18 * n; land.material.color.set('#9cc64a').lerp(hn, n * .8); scene.environmentIntensity = .5 - .3 * n; for (const m of c.glassy) if (m.envMap) m.envMapIntensity = 1.35 - 1.15 * n; ring.children.forEach((m, i) => m.material.color.copy(hc[i]).lerp(mauve, Math.max(0, .75 - Math.abs(n - .52) * 1.9)).lerp(hn, Math.max(0, n - .3) * 1.1)); dome.userData.u.n.value = n; dome.userData.u.t.value = q.t;
       const near = tgt.distanceTo(cam.position); scene.fog.near = 7 + near; scene.fog.far = 24 + near;
       if (cut) { cut = false; for (let i = 0; i < 80; i++) c.drive(.05, (x, z) => mine(z)); }                 // al saltar de tramo, primero se vacían los cruces del camión
-      c.tick(q.t, still || !play ? 0 : q.dt, clamp((n - .25) * 1.5), yields); shop.logo.userData.glow(.55 + n * .45);
+      c.tick(q.t, still || !play ? 0 : q.dt, clamp((n - .25) * 1.5), yields); shop.logo.userData.glow(.55 + n * .45, 1 + n * 1.4);
+      const shopping = t > 15.5 && t < 52.4; look.y = shopping ? .075 : .001; look.wet = .3 + .7 * Math.min(1, n * 1.6); look.n = n; look.time = q.t; look.reach = r * 2 + near; look.fall = shopping ? 1.2 : .5 / r; look.rays = shopping ? .15 : .06 + .12 * (1 - Math.abs(n - .5) * 2);
       for (const o of [...shop.items, lona, truss]) o.userData.tick?.(q.t, n);
     },
     render(renderer, rect, vw, vh) {                                              // se dibuja solo dentro de su recuadro
       const y = vh - rect.bottom, depth = renderer.state.buffers.depth;
-      renderer.setScissorTest(true); renderer.setScissor(rect.left, y, rect.width, rect.height); renderer.setViewport(rect.left, y, rect.width, rect.height);
-      renderer.render(scene, cam);
+      if (this.target) post.render(renderer, scene, cam, rect.left, y, rect.width, rect.height, look);
+      else { renderer.setScissorTest(true); renderer.setScissor(rect.left, y, rect.width, rect.height); renderer.setViewport(rect.left, y, rect.width, rect.height); renderer.render(scene, cam); }
       depth.setMask(true); depth.setClear(0); renderer.clearDepth(); depth.setClear(1);                  // tapa el recuadro: la pared y sus sombras no se calculan debajo del video
       renderer.setScissorTest(false); renderer.setViewport(0, 0, vw, vh);
     }

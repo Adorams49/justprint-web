@@ -70,6 +70,7 @@ Un solo lienzo fijo dibuja las escenas, y cada una se coloca sobre su `<div data
 | `src/stages.js` | Proceso, lona a la medida y tinta líquida. |
 | `src/film.js` | Recorrido por la ciudad, con su propia cámara: guion en `SCRIPT`, categorías en `CUES`, ritmo en `SPEED`. |
 | `src/city.js` | La ciudad, distinta en cada visita. |
+| `src/post.js` | Acabado del recorrido: reflejos del piso, rayos de luz, resplandor y gradación de color. Suelta efectos solo si el equipo no alcanza. |
 | `src/products.js` | Los 12 productos modelados. |
 | `src/kit.js` | Materiales y piezas básicas. |
 | `src/proc.js` | Arte impreso, texturas y sombras suaves, todo calculado. |

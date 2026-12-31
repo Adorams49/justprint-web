@@ -38,6 +38,30 @@ export const woodMap = () => once('wood', () => {
   return field(256, 256, tile(f, 256), { color: v => [214 - v * 62, 160 - v * 62, 104 - v * 52] });
 });
 
+/* ---------- superficies PBR: de un mismo relieve salen color, normales y rugosidad (G) + metal (B) ---------- */
+function noiseT(x, y, p, s) {                                                     // ruido que se repite cada p celdas, para que el mosaico no tenga costura
+  const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), m = q => ((q % p) + p) % p;
+  const A = hash(m(X), m(Y), s), B = hash(m(X + 1), m(Y), s), C = hash(m(X), m(Y + 1), s), D = hash(m(X + 1), m(Y + 1), s); return A + (B - A) * a + (C - A) * b + (A - B - C + D) * a * b;
+}
+const fbmT = (u, v, p, s, o = 4) => { let r = 0, a = .5; for (let i = 0; i < o; i++) { r += a * noiseT(u * p, v * p, p, s + i * 17); p *= 2; a *= .5; } return r; };
+const bytes = (n, f, srgb) => {
+  const d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const c = f(i % n, i / n | 0, i); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
+};
+export function normals(n, H, k) {
+  return bytes(n, (i, j) => { const l = H[j * n + (i + n - 1) % n], r = H[j * n + (i + 1) % n], d = H[(j + n - 1) % n * n + i], u = H[(j + 1) % n * n + i], x = (l - r) * k, y = (d - u) * k, q = 127.5 / Math.hypot(x, y, 1); return [127.5 + x * q, 127.5 + y * q, 127.5 + q]; });
+}
+export const packed = (n, f) => bytes(n, f);
+function pbr(n, height, color, rough, k) {
+  const H = new Float32Array(n * n), hue = new Float32Array(n * n); for (let i = 0; i < n * n; i++) { const q = height((i % n) / n, (i / n | 0) / n); H[i] = q[0]; hue[i] = q[1]; }
+  const map = bytes(n, (i, j, o) => { const c = Math.max(0, Math.min(255, color(H[o], hue[o]) * 255)); return [c, c, c]; }, true), rm = bytes(n, (i, j, o) => [0, Math.max(0, Math.min(255, rough(H[o], hue[o]) * 255)), 0]);
+  return { map, normalMap: normals(n, H, k), roughnessMap: rm };
+}
+export const asphalt = () => once('asphalt', () => pbr(256, (u, v) => { const g = fbmT(u, v, 48, 3, 2), m = fbmT(u, v, 4, 9, 3), c = Math.abs(fbmT(u, v, 3, 21, 4) - .47); return [g * .8 - (c < .006 ? .35 : 0), m]; }, (h, m) => .7 + h * .3 + (m - .45) * .28, (h, m) => .95 - m * .3, 2.2));
+export const paving = () => once('paving', () => pbr(256, (u, v) => { const a = u * 4, b = v * 4, x = a % 1, y = b % 1, e = Math.min(x, y, 1 - x, 1 - y), id = hash(a | 0, b | 0, 5); return [Math.min(1, e * 26) * .9 + fbmT(u, v, 32, 4, 2) * .16 + id * .05, id * .5 + fbmT(u, v, 5, 8, 3) * .6]; }, (h, m) => .62 + Math.min(1, h) * .26 + (m - .5) * .14, (h, m) => .82 - m * .2, 2.4));
+export const plaster = () => once('plaster', () => pbr(128, (u, v) => [fbmT(u, v, 24, 6, 3), fbmT(u, v, 3, 2, 3)], (h, m) => .88 + h * .08 + (m - .45) * .16, (h, m) => .72 + h * .24, 1.1));
+export const turf = () => once('turf', () => pbr(256, (u, v) => [fbmT(u, v, 40, 12, 3), fbmT(u, v, 4, 14, 4)], (h, m) => .5 + h * .5 + (m - .45) * .5, () => .95, 2.6));
+
 /* ---------- arte impreso: cinco familias de diseño, infinitas variantes ---------- */
 const C = { navy: '#062f5e', blue: '#35a2db', yellow: '#ffe100', magenta: '#de087c', green: '#96be2a', orange: '#f58220', white: '#ffffff' };
 const PALS = [
