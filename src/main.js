@@ -41,11 +41,21 @@ const scrollTo = (el, opt = {}) => lenis ? lenis.scrollTo(el, opt) : el.scrollIn
 /* ---------- motor ---------- */
 const PX = .01, FOV = 32, stages = [], apis = {}, mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 const DAY = new THREE.Color('#fffaf2'), NIGHT = new THREE.Color('#c4dcff');
-let renderer, scene, camera, key, shade, night = root.dataset.theme === 'dark' ? 1 : 0, vw = 0, vh = 0, quality = 1.75;
+/* En pantallas táctiles el sistema desplaza la página en otro hilo: un lienzo fijo se corrige un cuadro tarde y todo rebota.
+   Ahí el lienzo vive dentro del documento y se desplaza pegado al texto; cada cuadro solo se vuelve a centrar.
+   over = px de sobra arriba y abajo, para que un deslizamiento rápido no descubra el borde; dy = lo que falta del redondeo a STEP. */
+const touch = matchMedia('(any-pointer: coarse)').matches, STEP = 4;               // 4 px × calidad = px enteros del lienzo: los bordes no vibran
+let renderer, scene, camera, key, shade, night = root.dataset.theme === 'dark' ? 1 : 0, vw = 0, vh = 0, quality = 1.75, over = 0, dy = 0, layer = null, tall = null;
+const place = el => { const r = el.getBoundingClientRect(); return { left: r.left, width: r.width, height: r.height, top: r.top + dy, bottom: r.bottom + dy }; };
+function follow() { const y = -layer.getBoundingClientRect().top, base = Math.round(y / STEP) * STEP; dy = y - base; renderer.domElement.style.transform = `translate3d(0,${base - over}px,0)`; }
 
 function boot() {
   try { renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), alpha: true, antialias: true, powerPreference: 'high-performance' }); }
   catch { root.classList.add('no-gl'); return false; }
+  if (touch) {
+    layer = document.createElement('div'); layer.className = 'gl-layer'; layer.setAttribute('aria-hidden', 'true'); tall = document.createElement('i'); layer.append(tall);
+    renderer.domElement.before(layer); layer.append(renderer.domElement);
+  }
   softShadows(innerWidth < 720 ? 10 : 18);
   setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   renderer.setClearColor(0, 0); renderer.autoClear = false;  renderer.debug.checkShaderErrors = false;   // preguntar por errores obliga a esperar a la GPU
@@ -64,12 +74,12 @@ function boot() {
   return true;
 }
 function resize() {
-  const w = root.clientWidth, h = innerHeight;
-  if (w === vw && vh && Math.abs(h - vh) < 130 && matchMedia('(pointer: coarse)').matches) return;   // la barra del celular no cuenta
-  vw = w; vh = h;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, quality)); renderer.setSize(vw, vh);
-  camera.aspect = vw / vh; camera.position.z = vh * PX / 2 / Math.tan(FOV * Math.PI / 360); camera.far = camera.position.z + 40; camera.updateProjectionMatrix();
-  const sx = vw * PX / 2 + 2, sy = vh * PX / 2 + 3, c = key.shadow.camera;
+  const w = root.clientWidth, h = Math.max(innerHeight, tall?.offsetHeight || 0);     // la pantalla con las barras del navegador escondidas
+  if (w === vw && vh && h - vh < 130 && matchMedia('(pointer: coarse)').matches) return;   // la barra del celular no cuenta
+  vw = w; vh = h; over = touch ? Math.round(Math.min(240, vh * .24) / STEP) * STEP : 0;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, quality)); renderer.setSize(vw, vh + over * 2);
+  camera.aspect = vw / vh; camera.position.z = vh * PX / 2 / Math.tan(FOV * Math.PI / 360); camera.far = camera.position.z + 40; if (over) camera.setViewOffset(vw, vh, 0, -over, vw, vh + over * 2); camera.updateProjectionMatrix();
+  const sx = vw * PX / 2 + 2, sy = (vh / 2 + over) * PX + 3, c = key.shadow.camera;
   Object.assign(c, { left: -sx, right: sx, top: sy, bottom: -sy, near: 1, far: 34 }); c.updateProjectionMatrix();
   const px = (vw < 720 ? 1280 : 2048) / 2 / Math.max(sx, sy); key.shadow.mapSize.set(Math.round(sx * 2 * px), Math.round(sy * 2 * px)); key.shadow.radius = 33 * .15 * px; key.shadow.map?.dispose(); key.shadow.map = null;
 }
@@ -150,9 +160,9 @@ function spill(el, stage, hex) {
   wipe = { m, el, stage, t: 0, end() { el.style.backgroundColor = ''; scene.remove(m); m.geometry.dispose(); m.material.dispose(); wipe = null; } };
 }
 function wipeTick(dt) {
-  if (!wipe) return; const { m, el, stage } = wipe, u = m.material.uniforms, r = el.getBoundingClientRect(), q = stage.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  if (!wipe) return; const { m, el, stage } = wipe, u = m.material.uniforms, r = place(el), q = place(stage), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   wipe.t += dt / .75; if (wipe.t >= 1) { wipe.end(); return; }
-  u.uP.value.set(cx / vw * 2 - 1, 1 - cy / vh * 2, r.width / vw * 2, r.height / vh * 2); u.uS.value.set(r.width * PX, r.height * PX);
+  const ch = vh + over * 2; u.uP.value.set(cx / vw * 2 - 1, 1 - (cy + over) / ch * 2, r.width / vw * 2, r.height / ch * 2); u.uS.value.set(r.width * PX, r.height * PX);
   u.uO.value.set(0, -(q.top + q.height * .55 - cy) * PX); u.uR.value = Math.hypot(vw / 2, vh) * PX; u.uT.value = 1 - Math.pow(1 - wipe.t, 2.2);
 }
 let last = 0, slow = 0, frames = 0, drop = false, raw = 0, hz = .0167, odd = false, lastY = 0, onAir = null; const beat = [];
@@ -162,28 +172,29 @@ function frame(ms) {
   const half = onAir?.target && onAir.post.tier > 0 && hz < .0112, y = scrollY, moved = y !== lastY; lastY = y; odd = half && !odd;
   if (odd && !moved) { lenis?.raf(ms); return; }                                   // nada se movió: la pantalla conserva el cuadro anterior
   const t = ms / 1000, dt = Math.min(.05, Math.max(.001, t - last)); last = t;
-  if (drop) { drop = false; quality = Math.max(1, quality - .3); renderer.setPixelRatio(Math.min(devicePixelRatio, quality)); }   // antes de dibujar, para que no parpadee
-  lenis?.raf(ms); firstDraw();
+  if (drop) { drop = false; quality = Math.max(1, quality - .25); renderer.setPixelRatio(Math.min(devicePixelRatio, quality)); }   // antes de dibujar, para que no parpadee
+  lenis?.raf(ms); if (layer) follow(); firstDraw();
   night = damp(night, root.dataset.theme === 'dark' ? 1 : 0, 5, dt);
   mouse.x = damp(mouse.x, mouse.tx, 4, dt); mouse.y = damp(mouse.y, mouse.ty, 4, dt);
   key.intensity = 1.9 - .75 * night; scene.environmentIntensity = .58 - .33 * night;
   key.color.copy(DAY).lerp(NIGHT, night); shade.material.opacity = .3 + .25 * night;
   camera.position.x = mouse.x * .5; camera.position.y = mouse.y * .3; camera.lookAt(0, 0, 0);
-  const wx = mouse.tx * vw * PX / 2, wy = mouse.ty * vh * PX / 2; wipeTick(dt);
+  const wx = mouse.on ? mouse.tx * vw * PX / 2 : 1e3, wy = mouse.ty * vh * PX / 2; wipeTick(dt);
   let shot = null; onAir = null;
   for (const s of stages) {
-    const r = s.el.getBoundingClientRect(), on = r.width > 0 && r.bottom > -vh * .14 && r.top < vh * 1.14;
+    const r = place(s.el), pad = over + vh * .14, on = r.width > 0 && r.bottom > -pad && r.top < vh + pad;
     if (!on || !s.live) { if (s.def) s.group.visible = false; if (on && r.top < vh && r.bottom > 0) work(); continue; }
     s.group.visible = true;
     const w = r.width * PX, h = r.height * PX, cy = r.top + r.height / 2;
     if (Math.abs(w - s.w) > .02 || Math.abs(h - s.h) > .02) { s.w = w; s.h = h; s.def.layout?.(w, h); }
     if (s.def.size) s.group.scale.setScalar(Math.min(w / s.def.size[0], h / s.def.size[1]));
     s.group.position.set((r.left + r.width / 2 - vw / 2) * PX, -(cy - vh / 2) * PX, 0);
-    s.def.update({ t, dt, night, hold: odd, wx: wx - s.group.position.x, wy: wy - s.group.position.y, mx: mouse.x, my: mouse.y, vis: clamp(1 - Math.abs(cy - vh / 2) / (vh * .5 + r.height * .3)), p: clamp((vh - r.top) / (vh + r.height)) });
-    if (s.def.film && r.bottom > 0 && r.top < vh) { shot = [s.def, r]; onAir = s.def; }
+    const now = clamp(1 - Math.abs(cy - vh / 2) / (vh * .5 + r.height * .3)), vis = touch ? s.seen = Math.max(s.seen || 0, now) : now;   // en táctil lo que ya se desplegó no se vuelve a encoger al subir y bajar
+    s.def.update({ t, dt, night, hold: odd, wx: wx - s.group.position.x, wy: wy - s.group.position.y, mx: mouse.x, my: mouse.y, vis, now, p: clamp((vh - r.top) / (vh + r.height)) });
+    if (s.def.film && r.bottom > -over && r.top < vh + over) { r.top += over; r.bottom += over; shot = [s.def, r]; onAir = s.def; }
   }
   const buf = renderer.state.buffers; buf.depth.setMask(true); buf.color.setMask(true); renderer.clear();   // lo transparente deja la profundidad bloqueada
-  if (shot) shot[0].render(renderer, shot[1], vw, vh); shade.visible = stages.some(o => o.live && !o.def.film && o.group.visible); if (shade.visible || wipe) renderer.render(scene, camera);   // con solo el recorrido a la vista no hay sombras de pared que calcular
+  if (shot) shot[0].render(renderer, shot[1], vw, vh + over * 2); shade.visible = stages.some(o => o.live && !o.def.film && o.group.visible); if (shade.visible || wipe) renderer.render(scene, camera);   // con solo el recorrido a la vista no hay sombras de pared que calcular
   // si el equipo no alcanza, baja la resolución antes que la fluidez
   if (shot?.[0].target) slow = frames = 0;                                         // el recorrido ajusta su propia calidad
   else if ((!busy || holding) && dt < .05 && devicePixelRatio > 1 && quality > 1) {
@@ -240,7 +251,7 @@ function homePage() {
 
   apis.hero = mount(st('hero'), S.hero, {
     lines: small ? ['Expertos', 'en lo que', 'hacemos.'] : ['Expertos en', 'lo que hacemos.'],
-    zoom: z => { const D = innerHeight * PX / 2 / Math.tan(FOV * Math.PI / 360); return D / (D - z); },
+    zoom: z => { const D = vh * PX / 2 / Math.tan(FOV * Math.PI / 360); return D / (D - z); },
     onLayout(o) { const c = $('#inicio').style; c.setProperty('--x', o.left * 100 + 'px'); c.setProperty('--y', o.top * 100 + 'px'); c.setProperty('--w', o.width * 100 + 'px'); const h = $('#heroCopy').offsetHeight; c.setProperty('--need', Math.round(o.top * 100 + h + 250) + 'px'); return h * PX; },
     onFeed(gap, hide, done) { const s = $('#heroCopy').style; s.transform = gap ? `translateY(${-gap}px)` : ''; s.clipPath = gap ? `inset(${hide}px -40px -40px -40px)` : ''; $('#inicio').classList.add('is-live'); $('#inicio').classList.toggle('is-printed', done); }
   });
@@ -249,12 +260,14 @@ function homePage() {
   // servicios
   const sec = $('#servicios'), list = $('#svcList');
   list.innerHTML = services.map(s => `<li><a href="${svcUrl(s.id)}" data-id="${s.id}"><strong>${esc(s.title)}</strong><span>${esc(s.sub)}</span></a></li>`).join('');
-  const show = i => {
+  const bars = $('#svcBars'), live = $('#svcLive'); bars.innerHTML = '<i></i>'.repeat(services.length);
+  const show = (i, auto) => {
+    live.setAttribute('aria-live', auto ? 'off' : 'polite'); [...bars.children].forEach((b, k) => b.classList.toggle('is-on', k === i));
     const s = services[i]; spill(sec, st('ring'), s.color); $('#svcName').textContent = s.title; $('#svcSub').textContent = s.sub;
     $$('a', list).forEach((a, k) => k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
   };
   show(0);
-  apis.ring = mount(st('ring'), S.ring, { services, onChange: show, onOpen: i => openSheet(i) });
+  apis.ring = mount(st('ring'), S.ring, { services, auto: small && !still, onChange: show, onOpen: i => openSheet(i) });
   on('ring', d => api('ring')?.step(d));
   keys(st('ring'), (x, y, k) => { if (k === 'Enter') openSheet(api('ring')?.index ?? 0); else if (x) api('ring')?.step(x); else return false; });
   $('#svcOpen').addEventListener('click', () => openSheet(Math.max(0, api('ring')?.index ?? 0)));
@@ -369,7 +382,7 @@ mount($('[data-scene="sign"]'), S.sign);
 
 if (boot()) {
   resize(); addEventListener('resize', resize);
-  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mouse.tx = e.clientX / innerWidth * 2 - 1; mouse.ty = 1 - e.clientY / innerHeight * 2; } });
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mouse.on = true; mouse.tx = e.clientX / innerWidth * 2 - 1; mouse.ty = 1 - e.clientY / innerHeight * 2; } });
   const go = async () => {
     await stages[0].prep(); renderer.setAnimationLoop(frame);
     setTimeout(work, still || !home ? 100 : 1200);                                  // el resto se prepara mientras la impresora saca el titular

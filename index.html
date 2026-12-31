@@ -20,7 +20,7 @@
   <link rel="preload" href="assets/fonts/jp-wide.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/jp-display.woff2" as="font" type="font/woff2" crossorigin>
   <script>document.documentElement.classList.add('js');try{document.documentElement.dataset.theme=localStorage.getItem('jp-theme')||'light'}catch(e){}</script>
-  <link rel="stylesheet" href="assets/css/style.css?v=202612310013">
+  <link rel="stylesheet" href="assets/css/style.css?v=202612310043">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LocalBusiness", "@id": "https://justprinthn.com/#negocio", "name": "Just Print", "url": "https://justprinthn.com/", "logo": "https://justprinthn.com/assets/img/logo.png", "image": "https://justprinthn.com/assets/img/story-printer.webp", "slogan": "Expertos en lo que hacemos", "description": "Diseño, impresión e instalación a nivel nacional en Honduras.", "telephone": "+50433924640", "email": "jfigueroa@justprinthn.com", "address": {"@type": "PostalAddress", "streetAddress": "Col. Universidad, 20 calle A, 8 avenida", "addressLocality": "San Pedro Sula", "addressRegion": "Cortés", "addressCountry": "HN"}, "geo": {"@type": "GeoCoordinates", "latitude": 15.525042511167925, "longitude": -88.02513127849124}, "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "08:00", "closes": "17:00"}, {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday"], "opens": "08:00", "closes": "12:00"}], "areaServed": {"@type": "Country", "name": "Honduras"}, "sameAs": ["https://www.facebook.com/justprinthn/", "https://www.instagram.com/justprint.hn/"]}</script>
 <!--/build:head-->
 </head>
@@ -70,11 +70,12 @@
 <section class="svc" id="servicios" style="--c:#e3262e">
   <div class="wrap svc__head up">
     <h2>Todo lo que tu marca necesita, en un solo lugar.</h2>
-    <p>Gira el carrusel y toca el servicio del frente para ver materiales, medidas y aplicaciones.</p>
+    <p>Cambia de servicio con las flechas y toca el del frente para ver materiales, medidas y aplicaciones.</p>
   </div>
   <div class="svc__stage stage stage--drag" data-scene="ring" tabindex="0" role="group" aria-label="Carrusel de servicios. Usa las flechas para girar y Enter para abrir."></div>
   <div class="wrap svc__now up">
-    <div aria-live="polite"><h3 id="svcName"></h3><p id="svcSub"></p></div>
+    <div class="svc__bars" id="svcBars" aria-hidden="true"></div>
+    <div id="svcLive" aria-live="polite"><h3 id="svcName"></h3><p id="svcSub"></p></div>
     <button class="btn" id="svcOpen" type="button">Ver servicio</button>
     <div class="arrows"><button type="button" data-ring="-1" aria-label="Servicio anterior"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button><button type="button" data-ring="1" aria-label="Servicio siguiente"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button></div>
   </div>
@@ -249,9 +250,9 @@
   </div>
   <div class="wrap foot__legal up"><span>© <span data-year>2026</span> Just Print. Todos los derechos reservados.</span><span>Desarrollado por <strong>Ari Ramos</strong></span></div>
 </footer>
-<script src="assets/js/config.js?v=202612310013"></script>
-<script src="assets/js/data.js?v=202612310013"></script>
-<script type="module" src="assets/js/app.js?v=202612310013"></script>
+<script src="assets/js/config.js?v=202612310043"></script>
+<script src="assets/js/data.js?v=202612310043"></script>
+<script type="module" src="assets/js/app.js?v=202612310043"></script>
 <!--/build:footer-->
 </body>
 </html>

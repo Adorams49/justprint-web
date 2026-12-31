@@ -48,6 +48,8 @@ Service ids are also hardcoded elsewhere: `CUES` and the shop layout in `src/fil
 
 The page is ordinary HTML over which a single fixed canvas (`#gl`) draws every scene with one renderer and one camera. Each scene is positioned each frame over the rectangle of its `<div data-scene="...">`. Section background colours are CSS (the inline `--c` variable, contrast-corrected by `paint()` in `main.js`); the canvas is transparent and adds only objects and their shadows on the "wall".
 
+On touch screens the canvas is not fixed: the system scrolls the page on another thread, so a fixed canvas lags and every object bounces. `boot()` moves it into `.gl-layer`, inside the document, and `follow()` re-centres it each frame with spare height (`over`) above and below. Read positions in the render loop through `place()`, not `getBoundingClientRect()`. There, `c.vis` keeps its maximum so pieces do not resize while scrolling; use `c.now` for the live value.
+
 The same bundle runs on every page: `data-page` on `<body>` selects home behaviour or the single-product viewer of a service page, and `data-base` on `<html>` (`''`, `'../'`, `'/'`) prefixes asset URLs.
 
 `src/main.js` is the engine (render loop, scene scheduling, ink-spill colour transitions) and also wires all DOM behaviour: menu, theme, service dialog, FAQ, contact.

@@ -1,7 +1,7 @@
 /* Escenas: cada una se monta sobre un <div data-scene="…"> y ocupa exactamente su rectángulo.
    Contrato: factory(stage, data) -> { group, size:[ancho,alto] | null, layout(w,h)?, update(c) }
    size = medida de diseño (se escala para caber); null = la escena se arma en unidades reales (100 px = 1).
-   c = { t, dt, night, vis (0..1 qué tan centrada está), p (recorrido en pantalla), mx, my } */
+   c = { t, dt, night, vis (0..1 qué tan centrada está; en táctil, lo máximo que ha estado), now (lo mismo, siempre actual), p (recorrido en pantalla), mx, my } */
 import * as THREE from 'three';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
@@ -13,16 +13,17 @@ import { printArt, fbm, contours, FAMILIES } from './proc.js';
 export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = THREE.Vector3;
 
+let rolled = 0; addEventListener('scroll', () => { rolled = performance.now(); }, { passive: true });
 /* arrastre horizontal con inercia sobre un elemento */
 function dragger(el, { onMove, onEnd, onTap }) {
   let s = null;
   el.addEventListener('pointerdown', e => {
     if (e.button || e.target.closest('a,button')) return;
-    s = { x: e.clientX, lx: e.clientX, lt: e.timeStamp, v: 0, moved: false };
+    s = { x: e.clientX, y: e.clientY, lx: e.clientX, lt: e.timeStamp, v: 0, moved: false, sy: scrollY, busy: performance.now() - rolled < 120 };
   });
   addEventListener('pointermove', e => {
     if (!s) return;
-    if (!s.moved && Math.abs(e.clientX - s.x) > 6) {
+    if (!s.moved && Math.abs(e.clientX - s.x) > 6 && Math.abs(e.clientX - s.x) > Math.abs(e.clientY - s.y)) {   // bajar la página en diagonal no es arrastrar
       s.moved = true; el.classList.add('is-grabbing');
       try { el.setPointerCapture(e.pointerId); } catch { /* sin captura también funciona */ }
     }
@@ -35,7 +36,7 @@ function dragger(el, { onMove, onEnd, onTap }) {
     if (!s) return;
     const was = s; s = null; el.classList.remove('is-grabbing');
     if (was.moved) onEnd(e.timeStamp - was.lt > 80 ? 0 : clamp(was.v, -1.6, 1.6));
-    else if (e.type === 'pointerup') onTap?.(e);
+    else if (e.type === 'pointerup' && !was.busy && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 10 && Math.abs(scrollY - was.sy) < 4) onTap?.(e);   // subir y bajar la página no es tocar
   };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
 }
@@ -176,14 +177,15 @@ let pGeo; const ledM = new THREE.MeshBasicMaterial({ color: '#ffffff' });
 const plinth = () => { const r = new THREE.Mesh(new THREE.TorusGeometry(2.135, .035, 8, 96), ledM); r.rotation.x = Math.PI / 2; r.position.y = -.225; return group(mesh(pGeo ||= plinthGeo(), plastic('#f6f8fa')), r); };
 
 /* ===== 3. Servicios: los 12 productos sobre bases giratorias ===== */
-export function ring(stage, { services, onChange, onOpen }) {
+/* auto: avanza solo mientras está a la vista, hasta que la persona toca algo */
+export function ring(stage, { services, onChange, onOpen, auto }) {
   const g = new THREE.Group(), n = services.length;
-  let pos = 0, target = 0, drag = false, cur = -1, W = 10, H = 6, S = 1, open = 0, hover = 0;
+  let pos = 0, target = 0, drag = false, cur = -1, W = 10, H = 6, S = 1, open = 0, hover = 0, idle = 0;
   const wrap = d => ((d % n) + n * 1.5) % n - n / 2;
   const api = {
     detail: 0,
-    go(i) { target = Math.round(target + wrap(i - target)); drag = false; },
-    step(d) { target = Math.round(target) + d; },
+    go(i) { auto = false; target = Math.round(target + wrap(i - target)); drag = false; },
+    step(d) { auto = false; target = Math.round(target) + d; },
     get index() { return cur; }
   };
   const items = services.map(s => {
@@ -191,7 +193,7 @@ export function ring(stage, { services, onChange, onOpen }) {
     return { h, turn, ready: null, load() { if (this.ready) return; this.ready = product(s.id); turn.add(plinth(), this.ready); this.tick = this.ready.userData.tick; } };
   });
   dragger(stage, {
-    onMove(dx) { drag = true; pos -= dx / (W * 100) * 2.6; target = pos; },
+    onMove(dx) { drag = true; auto = false; pos -= dx / (W * 100) * 2.6; target = pos; },
     onEnd(v) { drag = false; target = Math.round(pos - v * .9); },
     onTap(e) {
       if (!stage.contains(e.target)) return;
@@ -206,9 +208,10 @@ export function ring(stage, { services, onChange, onOpen }) {
     layout(w, h) { W = w; H = h; S = Math.min(h / 5.3, w / 4.9); items[0].load(); },
     parts: [0, 1, n - 1, 2, n - 2, ...[...Array(n - 5).keys()].map(i => i + 3)].map(i => () => { items[i].load(); return items[i].h; }), need: 5,
     update(c) {
+      if (auto) { idle = c.now > .6 ? idle + c.dt : 0; if (idle > 3.4) { idle = 0; target = Math.round(target) + 1; } }
       if (!drag) pos = still ? target : damp(pos, target, 6, c.dt);
       const near = ((Math.round(pos) % n) + n) % n;
-      if (near !== cur) { cur = near; onChange(cur); }
+      if (near !== cur) { cur = near; onChange(cur, auto); }
       open = still ? api.detail : damp(open, api.detail, 6, c.dt);
       const wide = W > 8;
       items.forEach((it, i) => {
