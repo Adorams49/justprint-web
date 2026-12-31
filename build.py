@@ -27,6 +27,31 @@ services = json.loads((ROOT / "data" / "services.json").read_text(encoding="utf-
 esc = lambda s: html.escape(str(s), quote=True)
 ld_json = lambda d: '<script type="application/ld+json">' + json.dumps(d, ensure_ascii=False).replace("</", "<\\/") + "</script>"
 
+# ---------------------------------------------------------------- datos del negocio para Google
+# Teléfono, correo, dirección, mapa y redes salen de assets/js/config.js. El horario va aquí: si cambia allá, cámbialo también aquí.
+HOURS = [(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "08:00", "17:00"), (["Saturday"], "08:00", "12:00")]
+BIZ = f"{DOMAIN}/#negocio"
+
+
+def business():
+    cfg = (ROOT / "assets" / "js" / "config.js").read_text(encoding="utf-8")
+
+    def val(key):
+        m = re.search(rf'^\s*{key}:\s*(?:"([^"]+)"|(-?[\d.]+))', cfg, re.M)
+        if not m:
+            raise SystemExit(f"No encuentro {key} en config.js")
+        return m.group(1) or m.group(2)
+
+    street, city, _ = val("address").rsplit(", ", 2)
+    return {"@context": "https://schema.org", "@type": "LocalBusiness", "@id": BIZ, "name": SITE, "url": f"{DOMAIN}/",
+            "logo": f"{DOMAIN}/assets/img/logo.png", "image": f"{DOMAIN}/assets/img/story-printer.webp",
+            "slogan": "Expertos en lo que hacemos", "description": "Diseño, impresión e instalación a nivel nacional en Honduras.",
+            "telephone": "+" + val("phone"), "email": val("email"),
+            "address": {"@type": "PostalAddress", "streetAddress": street, "addressLocality": city, "addressRegion": "Cortés", "addressCountry": "HN"},
+            "geo": {"@type": "GeoCoordinates", "latitude": float(val("mapsLat")), "longitude": float(val("mapsLng"))},
+            "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": d, "opens": o, "closes": c} for d, o, c in HOURS],
+            "areaServed": {"@type": "Country", "name": "Honduras"}, "sameAs": [val("facebook"), val("instagram")]}
+
 
 # ---------------------------------------------------------------- fragmentos
 def head_html(p, title, desc, path, img="assets/img/story-printer.webp", extra="", og_title=None, og_desc=None):
@@ -135,12 +160,14 @@ def service_page(i, s):
             {"@type": "ListItem", "position": 2, "name": "Servicios", "item": f"{DOMAIN}/#servicios"},
             {"@type": "ListItem", "position": 3, "name": s["title"], "item": f"{DOMAIN}/{path}"}]},
         {"@type": "Service", "name": s["title"], "description": desc, "areaServed": {"@type": "Country", "name": "Honduras"},
-         "provider": {"@type": "Organization", "name": SITE, "url": f"{DOMAIN}/"}}]})
+         "provider": {"@type": "LocalBusiness", "@id": BIZ, "name": SITE, "url": f"{DOMAIN}/"}}]})
     paras = "".join(f"<p>{esc(t)}</p>" for t in s["text"])
     items = "".join(f"<li>{esc(t)}</li>" for t in s["list"])
     uses = "".join(f"<li>{esc(t)}</li>" for t in s["uses"])
     tips = "".join(f"<div><h3>{esc(t)}</h3><p>{esc(d)}</p></div>" for t, d in s["tips"])
     quote = "".join(f"<li>{esc(t)}</li>" for t in s["quote"])
+    # main.js pone el enlace con el mensaje empezado; sin JavaScript llevan a Contacto
+    quote_btns = f'<a class="btn" data-wa="{esc(s["title"])}" href="../index.html#contacto">Cotizar por WhatsApp</a><a class="btn btn--line" data-mailq="{esc(s["title"])}" href="../index.html#contacto">Cotizar por correo</a>'
     others = "\n".join(
         f'      <a href="{o["id"]}.html"><img src="../assets/img/c-{o["img"]}.webp" alt="" width="800" height="407" loading="lazy"><strong>{esc(o["title"])}</strong><span>{esc(o["sub"])}</span></a>'
         for o in (services[(i + k) % n] for k in (1, 2, 3)))
@@ -151,7 +178,7 @@ def service_page(i, s):
       <p class="kicker">{esc(s['tag'])}</p>
       <h1>{esc(s['title'])}</h1>
       <p>{esc(s['sub'])}</p>
-      <div class="row"><a class="btn" href="../index.html#contacto">Pedir cotización</a><a class="btn btn--line" href="../index.html#catalogo">Ver catálogo</a></div>
+      <div class="row">{quote_btns}<a class="link" href="../index.html#catalogo">Ver catálogo</a></div>
     </div>
     <div class="one__stage stage stage--drag" data-scene="single" role="img" aria-label="{esc(s['title'])} en 3D"></div>
   </div></section>
@@ -166,7 +193,7 @@ def service_page(i, s):
       <ul>{items}</ul>
       <h3 id="usos">Ideal para</h3>
       <ul>{uses}</ul>
-      <a class="btn" href="../index.html#contacto">Pedir cotización</a>
+      <a class="btn" href="#cotizar">Pedir cotización</a>
     </div>
   </div></section>
 
@@ -179,6 +206,7 @@ def service_page(i, s):
     <div>
       <h2>Para cotizarte más rápido.</h2>
       <p>Ten a mano estos datos cuando nos llames o escribas. Si te falta alguno, no hay problema: te ayudamos.</p>
+      <div class="row">{quote_btns}</div>
       <a class="link" href="../{GUIDE}">Cómo preparar tu archivo</a>
     </div>
     <ul>{quote}</ul>
@@ -195,7 +223,7 @@ def service_page(i, s):
   <section class="ask" style="--c:#ffe100"><div class="wrap up">
     <h2>¿Listo para empezar tu proyecto?</h2>
     <p>Cuéntanos qué necesitas y te enviamos una cotización.</p>
-    <a class="btn" href="../index.html#contacto">Pedir cotización</a>
+    <div class="row">{quote_btns}</div>
   </div></section>"""
     return page(p, f'data-page="servicio" data-service="{s["id"]}"',
                 head_html(p, f'{s["title"]} en Honduras | {SITE}', desc, path, img=f"assets/img/c-{s['img']}.webp", extra=ld), main)
@@ -293,9 +321,7 @@ def main():
     write("404.html", not_found_page())
     write(GUIDE, guide_page())
 
-    org = ld_json({"@context": "https://schema.org", "@type": "Organization", "name": SITE, "url": f"{DOMAIN}/", "logo": f"{DOMAIN}/assets/img/logo.png",
-                   "slogan": "Expertos en lo que hacemos", "description": "Diseño, impresión e instalación a nivel nacional en Honduras.",
-                   "areaServed": {"@type": "Country", "name": "Honduras"}})
+    org = ld_json(business())
     idx = (ROOT / "index.html").read_text(encoding="utf-8")
     idx = inject(idx, "head", head_html(
         "", "Just Print | Expertos en impresión digital en Honduras",

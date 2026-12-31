@@ -191,8 +191,18 @@ function frame(ms) {
   }
 }
 
+/* ---------- cotizar: abre WhatsApp o el correo con el mensaje empezado; la persona lo completa y lo envía ---------- */
+const ask = (what = '') => `Hola, quiero pedir una cotización${what ? ` de: ${what}` : ''}.\n\nQué necesito: \nMedidas: \nCantidad: \nPara qué fecha: \nCiudad: `;
+const waUrl = what => `https://wa.me/${config.whatsapp}?text=${encodeURIComponent(ask(what))}`;
+const mailUrl = what => `mailto:${config.email}?subject=${encodeURIComponent(`Cotización${what ? `: ${what}` : ''}`)}&body=${encodeURIComponent(ask(what) + '\n\nMi nombre: \nMi teléfono: ')}`;
+function quotes(r = document) {
+  $$('[data-wa]', r).forEach(a => { if (!config.whatsapp) { a.hidden = true; return; } a.href = waUrl(a.dataset.wa); a.target = '_blank'; a.rel = 'noopener'; });
+  $$('[data-mailq]', r).forEach(a => { a.href = mailUrl(a.dataset.mailq); });
+}
+
 /* ---------- comunes ---------- */
 function chrome() {
+  quotes();
   $$('[data-year]').forEach(e => { e.textContent = new Date().getFullYear(); });
   const net = { facebook: 'Facebook', instagram: 'Instagram' };
   $('[data-social]').innerHTML = Object.entries(SOCIAL).filter(([, u]) => u).map(([k, u]) => `<a class="link" href="${esc(u)}" target="_blank" rel="noopener">${net[k] || esc(k)}</a>`).join('');
@@ -261,8 +271,8 @@ function homePage() {
     dlg.style.setProperty('--tag', s.color);
     $('#sheetBody').innerHTML = `<p class="kicker">${esc(s.tag)}</p><h2 id="sheetTitle">${esc(s.title)}</h2>${s.text.map(t => `<p>${esc(t)}</p>`).join('')}
       <ul>${s.list.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <div class="row"><a class="btn" href="#contacto" data-close>Pedir cotización</a><a class="btn btn--line" href="${svcUrl(s.id)}">Ver página completa</a></div>
-      <img src="${IMG}m-${s.img}.webp" alt="${esc(s.title)}" width="800" height="1245" loading="lazy">`;
+      <div class="row"><a class="btn" data-wa="${esc(s.title)}" href="#contacto">Cotizar por WhatsApp</a><a class="btn btn--line" data-mailq="${esc(s.title)}" href="#contacto">Cotizar por correo</a><a class="link" href="${svcUrl(s.id)}">Ver página completa</a></div>
+      <img src="${IMG}m-${s.img}.webp" alt="${esc(s.title)}" width="800" height="1245" loading="lazy">`; quotes(dlg);
     scrollTo(el, { offset: innerWidth < 820 ? 0 : -(innerHeight - 64 - r.height) / 2, duration: .7 });
     if (api('ring')) api('ring').detail = 1;
     dlg.showModal(); $('#sheetBody').scrollTop = 0;
@@ -319,7 +329,7 @@ function homePage() {
   // contacto
   $('[data-tel]').textContent = config.phoneLabel; $('[data-mail]').textContent = config.email;
   $$('[data-tel],[data-tel-btn]').forEach(a => { a.href = `tel:+${config.phone}`; });
-  $$('[data-mail],[data-mail-btn]').forEach(a => { a.href = `mailto:${config.email}`; });
+  $$('[data-mail]').forEach(a => { a.href = `mailto:${config.email}`; });
   $('[data-address]').textContent = config.address; $('[data-hours]').innerHTML = config.hours.map(esc).join('<br>');
   $('[data-maps]').href = config.mapsLink || `https://www.google.com/maps/search/?api=1&query=${config.mapsLat},${config.mapsLng}`;
   $('[data-map]').src = `https://maps.google.com/maps?q=${config.mapsLat},${config.mapsLng}&z=16&output=embed&hl=es`;

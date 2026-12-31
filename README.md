@@ -16,7 +16,7 @@ Es un sitio estático (HTML, CSS y JavaScript) con escenas en 3D hechas con [thr
 - **Galería, nosotros, catálogo, preguntas frecuentes y contacto** (con mapa).
 - **Modo claro y oscuro**, con el botón de la lámpara en el menú.
 
-No hay formulario ni descarga del catálogo, a propósito: todo invita a llamar o escribir al correo.
+No hay formulario ni descarga del catálogo, a propósito: todo invita a escribir por WhatsApp o correo, o a llamar. Los botones de cotizar abren el mensaje ya empezado (texto en `ask()`, `src/main.js`).
 
 ## Ver la página en tu PC
 
@@ -53,7 +53,8 @@ Doble clic en **`preview.bat`**. Abre `http://localhost:8080` con lo que haya en
 ### Cambios comunes
 
 - **Teléfono o correo:** cámbialos en `config.js` y también en `index.html`, donde están escritos como respaldo.
-- **Horario:** `hours` lleva una fila por elemento, por ejemplo una para lunes a viernes y otra para sábado.
+- **WhatsApp:** el número está en `whatsapp` de `config.js`. Vacío oculta los botones.
+- **Horario:** cámbialo en `config.js` y en `HOURS` de `build.py` (el que lee Google). `hours` lleva una fila por elemento, por ejemplo una para lunes a viernes y otra para sábado.
 - **Foto en la galería:** súbela a `assets/img/` en proporción 2:1 (como 800×405) y agrega una línea en `GALLERY`.
 - **Clientes y testimonios:** `CLIENTS` y `TESTIMONIALS` están vacíos, por eso esas secciones no aparecen. Al agregar datos se muestran solas.
 - **Redes sociales:** en `SOCIAL`. Un enlace vacío no aparece en el pie.

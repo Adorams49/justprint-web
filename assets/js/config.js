@@ -7,7 +7,9 @@
 const CONFIG = {
   phoneLabel: "+504 3392-4640",   // como se muestra
   phone: "50433924640",           // solo números, para el enlace de llamada
+  whatsapp: "50433924640",        // número de WhatsApp, solo números y con 504. Vacío ("") = se ocultan los botones de WhatsApp
   email: "jfigueroa@justprinthn.com",
+  // si cambias el horario, cambia también HOURS en build.py (es el que lee Google)
   hours: ["Lunes a viernes: 8:00 a.m. a 5:00 p.m.", "Sábado: 8:00 a.m. a 12:00 p.m."],   // una línea por fila
 
   // Ubicación (el mapa ya apunta a tu enlace de Google Maps)
@@ -36,7 +38,7 @@ const FAQS = [
   },
   {
     q: "¿Cómo pido una cotización?",
-    a: "Llámanos o escríbenos por correo indicando qué necesitas, medidas y cantidades aproximadas. Te responderemos con una propuesta."
+    a: "Escríbenos por WhatsApp o correo, o llámanos, indicando qué necesitas, medidas y cantidades aproximadas. En la página de cada servicio hay botones que abren el mensaje ya empezado."
   },
   {
     q: "¿Cuánto tarda un trabajo?",

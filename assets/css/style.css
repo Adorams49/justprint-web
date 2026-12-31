@@ -38,6 +38,7 @@ h2 + p { margin-top: 1.4rem; }
 .row { display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: center; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: .7rem 1.5rem; background: var(--ink, var(--navy)); color: var(--inv, #fff); border: 2.5px solid var(--ink, var(--navy)); font: 700 1.0625rem/1.1 "JP Display", sans-serif; text-decoration: none; white-space: nowrap; transition: transform .16s var(--out), box-shadow .16s var(--out); }
 .btn--line { background: transparent; color: var(--ink, var(--navy)); }
+.btn[hidden] { display: none; }
 .link { font-weight: 700; text-underline-offset: .28em; text-decoration: underline; text-decoration-thickness: 2px; padding-block: .6rem; }
 .arrows { display: flex; gap: .6rem; }
 .arrows button { width: 56px; height: 56px; display: grid; place-items: center; border: 2.5px solid var(--ink); transition: background-color .15s, color .15s, transform .15s; }
@@ -264,6 +265,7 @@ details[open]::details-content { height: auto; }
 .tips h3 { margin-bottom: .7rem; }
 .need__in { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(2rem, 6vw, 6rem); align-items: start; }
 :is(.tips, .need, .gd-steps, .gd-size, .gd-canva) h2 { font-size: clamp(2rem, 3.8vw, 3.6rem); }
+.need .row { margin-top: 1.8rem; }
 .need .link { display: inline-block; margin-top: 1rem; }
 .need__in li { padding: .85rem 0; border-top: 2px solid color-mix(in srgb, currentColor 22%, transparent); font-weight: 600; line-height: 1.35; }
 
@@ -286,7 +288,7 @@ details[open]::details-content { height: auto; }
 .pager a { text-decoration: none; font: 700 1.3rem/1.25 "JP Display", sans-serif; }
 .pager a:last-child { text-align: right; }
 .pager small { display: block; font: 500 1rem/1.5 "Hanken", sans-serif; }
-.ask .btn { margin-top: 1.8rem; }
+.ask :is(.row, p + .btn) { margin-top: 1.8rem; }
 
 /* ---------- pantallas medianas y celular ---------- */
 @media (max-width: 1080px) {

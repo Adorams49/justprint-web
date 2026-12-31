@@ -37,7 +37,7 @@ Only `index.html`, `guia-de-archivos.html`, `404.html`, `assets/`, `servicios/`,
 
 ## Content
 
-- `assets/js/config.js`: phone, email, hours, address, social links, FAQs, gallery, clients, testimonials (the last two sections appear only when non-empty). It applies at runtime without a build. `index.html` also has phone and email as static fallback text, so change both.
+- `assets/js/config.js`: phone, email, hours, address, social links, FAQs, gallery, clients, testimonials (the last two sections appear only when non-empty). It applies at runtime without a build. `index.html` also has phone and email as static fallback text, so change both. `build.py` also reads phone, email, address, map and social links from it for the Google business data (JSON-LD); opening hours are repeated there in `HOURS`.
 - `data/services.json`: the 12 services. Run `build.py` after editing.
 
 `build.py` turns the JSON into the `SERVICES` global in `data.js`. `config.js` and `data.js` are classic scripts whose globals the bundled module reads.
@@ -62,7 +62,7 @@ Scenes are built lazily, nearest to the viewport first, and shaders and textures
 
 - Without WebGL (`.no-gl`) the page must still be readable, and `prefers-reduced-motion` must keep animation to almost nothing.
 - Put `:hover` styles inside `@media (hover: hover)`.
-- There is deliberately no contact form and no catalog download: visitors call or email.
+- There is deliberately no contact form and no catalog download: visitors use WhatsApp, call or email. Quote buttons (`data-wa`, `data-mailq`) open a prefilled message built by `ask()` in `src/main.js`; an empty `whatsapp` in `config.js` hides the WhatsApp ones.
 
 ## Debugging
 
