@@ -51,7 +51,7 @@ export function* buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: wi
   for (let j = 0; j <= NZ; j++) for (let k = -W / 2 + .15; k < W / 2; k += .42) plain.quad([k, .004, -D / 2 + S / 2 + j * P + .015], [.2, 0, 0], [0, 0, -.03], undefined, line);
 
   const palms = [], trees = [], lamps = [], spots = [];
-  let tallest = { h: 0 };
+  const roofs = []; let tallest = { h: 0 };
   const sign = (o, a, b) => { const k = u.int(0, 5); signs[k].quad(o, a, b); };
   function building(x, z, w, d, h) {
     const s = u.int(0, 3), c = u.pick(tint), base = .3, y0 = .05;
@@ -68,8 +68,14 @@ export function* buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: wi
       const lw = w * .74, lh = Math.min(h * .62, lw * 1.3), front = u() < .55, y = t - .1 - lh;
       if (front) sign([x - lw / 2, y, z + d / 2 + .02], [lw, 0, 0], [0, lh, 0]); else { const q = d * .74; sign([x + w / 2 + .02, y, z + q / 2], [0, 0, -q], [0, lh, 0]); }
     }
+    roofs.push([x, z, w, d, t]);
+  }
+  /* los techos se arman al final, cuando ya se sabe cuál edificio lleva el rótulo grande: nada puede atravesarlo ni taparlo */
+  function roofTop(x, z, w, d, t) {
+    if (x === tallest.x && z === tallest.z) return;
+    const near = Math.abs(x - tallest.x) < 1.6 && z - tallest.z > -.8 && z - tallest.z < 1.9 && t + 1 > tallest.t;
     const roof = u();
-    if (roof < .34) {                                                                               // valla en la azotea
+    if (roof < .34 && !near) {                                                                          // valla en la azotea
       const q = u() < .6, L = Math.min(1.25, (q ? w : d) * 1.1), H = L * .5, y = t + .24;
       for (const s of [-.36, .36]) plain.box(x + (q ? s * L : 0), t, z + (q ? 0 : s * L), .035, .26, .035, grey);
       if (q) { sign([x - L / 2, y, z + .03], [L, 0, 0], [0, H, 0]); plain.box(x, y - .02, z, L + .05, H + .04, .05, col(INK.navy)); }
@@ -92,6 +98,7 @@ export function* buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: wi
     else { building(x - .32, z - .32, .6, .6, H(1.2)); building(x + .33, z - .32, .58, .6, H(.8)); building(x, z + .34, 1.24, .54, H(.5)); }
     if (u() < .6) palms.push([x - B / 2 + .07, z + B / 2 - .07, u.in(.6, .85)]);
   }
+  for (const r of roofs) roofTop(...r);
   walls.forEach((b, i) => b.i.length && g.add(b.mesh(fac[i])));
   g.add(plain.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })));
   const shop = new THREE.MeshStandardMaterial({ color: '#12263c', roughness: .15, metalness: .3, emissive: '#ffd58a', emissiveIntensity: 0 }); g.add(dark.mesh(shop));
@@ -113,26 +120,46 @@ export function* buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: wi
 
   // el rótulo en el edificio más alto
   yield;
-  const logo = logo3D(1.35, { depth: 60, halo: '#fff0b8' }), rack = group2(1.3, tallest); logo.position.set(tallest.x, tallest.t + .55, tallest.z + .05); g.add(logo, rack);
+  const logo = logo3D(1.35, { depth: 60, halo: '#fff0b8' }), rack = group2(Math.min(1.3, (tallest.w / 2 - .05) / .4), tallest); logo.position.set(tallest.x, tallest.t + .55, tallest.z + .05); g.add(logo, rack);
   function group2(w, t) { const o = new THREE.Group(); for (const s of [-.4, 0, .4]) o.add(box(.03, .7, .03, mat('#5b6d80'), t.x + s * w, t.t + .3, t.z, .005)); return o; }
 
   // tráfico: camionetas rotuladas y carros siguen las calles
-  const cars = [], paints = ['#ffffff', INK.yellow, INK.magenta, INK.blue, INK.green, '#f58220', '#ffffff'], tire = mat('#15181c'), glass = mat('#0c1a2c', { roughness: .1 }), lampsM = new THREE.MeshBasicMaterial({ color: '#fff7d6' });
+  const cars = [], used = new Set(), paints = ['#ffffff', INK.yellow, INK.magenta, INK.blue, INK.green, '#f58220', '#ffffff'], tire = mat('#15181c'), glass = mat('#0c1a2c', { roughness: .1 }), lampsM = new THREE.MeshBasicMaterial({ color: '#fff7d6' });
   for (let i = 0; i < (small ? 10 : 18); i++) {
     yield; const van = i % 3 === 0, o = new THREE.Group(), l = van ? .42 : .34, h = van ? .2 : .1, p = mat(paints[i % 7], { roughness: .3 });
     if (van) { const a = new THREE.MeshStandardMaterial({ map: art(1.9, i % 6, .4), roughness: .4 }); o.add(mesh(new THREE.BoxGeometry(l * .72, h, .19), [p, p, p, p, a, a], -.05, .15, 0), box(l * .3, h * .72, .18, p, l * .34, .122, 0, .025), box(.05, .07, .165, glass, l * .43, .155, 0, .01)); }
     else o.add(box(l, h, .17, p, 0, .09, 0, .035), box(l * .52, .075, .15, glass, -.02, .165, 0, .03));
     for (const x of [-.3, .3]) { const w = box(.075, .075, .2, tire, x * l, .042, 0, .03); w.castShadow = false; o.add(w); }
     for (const z of [-.055, .055]) o.add(mesh(new THREE.SphereGeometry(.014, 8, 6), lampsM, l / 2 + (van ? .015 : 0), .1, z));
-    const alongX = i % 2 === 0, free = [...Array((alongX ? NZ : NX) + 1).keys()].filter(l => !(alongX ? skip.x : skip.z).includes(l)), lane = u.pick(free), dir = u() < .5 ? 1 : -1, L = alongX ? W : D;
-    g.add(o); cars.push({ o, alongX, dir, L, at: u() * L, v: u.in(.35, .7), c: (alongX ? -D : -W) / 2 + S / 2 + lane * P });
+    const alongX = i % 2 === 0, L = alongX ? W : D, n = alongX ? NX : NZ, free = [...Array((alongX ? NZ : NX) + 1).keys()].filter(l => !(alongX ? skip.x : skip.z).includes(l));
+    let lane, dir, slot, id; do { lane = u.pick(free); dir = u() < .5 ? 1 : -1; slot = u.int(0, n - 1); id = [alongX, lane, dir, slot].join(); } while (used.has(id)); used.add(id);   // cada carro arranca a media cuadra, en su propio lugar
+    g.add(o); cars.push({ o, alongX, dir, L, n, half: l / 2 + .03, s: -L / 2 + S / 2 + (slot + .5) * P, v: u.in(.5, .75), sp: .5, c: (alongX ? -D : -W) / 2 + S / 2 + lane * P });
+  }
+  /* Tráfico sin choques. s = avance del carro en su calle. Las calles en x y en z se turnan el verde, y un carro solo entra a un
+     cruce si le alcanza el tiempo para salir, si hay lugar del otro lado y si blocked(x, z, segundos) no dice que alguien más va a pasar. */
+  const GREEN = 5.5, ACC = 2.2; let clock = 0;
+  const lanes = cars.map(a => cars.filter(b => b !== a && b.alongX === a.alongX && b.dir === a.dir && b.c === a.c));
+  function drive(dt, blocked) {
+    clock += dt; const ph = clock % (GREEN * 2), xGreen = ph < GREEN, left = GREEN - ph % GREEN;
+    cars.forEach((c, i) => {
+      let ahead = Infinity, room = Infinity; for (const b of lanes[i]) { const d = (b.s - c.s + c.L) % c.L - b.half; if (d < ahead) ahead = d; } room = Math.max(0, ahead - c.half - .1);
+      for (let k = 1; k <= c.n; k++) {                                              // el cruce 0 y el último son la misma orilla del mapa: se pasan juntos
+        const r = -c.L / 2 + S / 2 + k * P, stop = r - S / 2 - c.half - .03; if (stop < c.s - 1e-6) continue;
+        const out = r + S / 2 + c.half + (k === c.n ? S : 0), secs = (out - c.s) / c.v + .5, at = r * c.dir;
+        if (c.alongX !== xGreen || left < secs || ahead < out - c.s + c.half + .1 || blocked?.(c.alongX ? at : c.c, c.alongX ? c.c : at, secs)) room = Math.min(room, Math.max(0, stop - c.s));
+        break;
+      }
+      c.sp = Math.min(c.v, c.sp + ACC * dt, Math.sqrt(2 * ACC * room)); c.s += Math.min(c.sp * dt, room); if (c.s >= c.L / 2) c.s -= c.L;
+    });
   }
   const size = new THREE.Vector2(W, D);
   return {
     group: g, size, tallest,
-    tick(t, dt, night) {
+    drive,
+    tick(t, dt, night, blocked) {
+      drive(dt, blocked);
       for (const c of cars) {
-        c.at = (c.at + c.v * dt) % c.L; const q = (c.at - c.L / 2) * c.dir, side = c.dir * .14, e = clamp((c.L / 2 - Math.abs(q)) * 5);
+        const q = c.s * c.dir, side = c.dir * .14, e = clamp((c.L / 2 - Math.abs(q)) * 5);
         c.o.position.set(c.alongX ? q : c.c - side, .005, c.alongX ? c.c + side : q); c.o.rotation.y = c.alongX ? (c.dir > 0 ? 0 : Math.PI) : (c.dir > 0 ? -Math.PI / 2 : Math.PI / 2); c.o.scale.setScalar(Math.max(.001, e));
       }
       fac.forEach(m => { m.emissiveIntensity = night * 1.7; }); signM.forEach(m => { m.emissiveIntensity = night * .62; }); shop.emissiveIntensity = night * .8;

@@ -106,7 +106,10 @@ export function* film(stage, { onCue, still, env }) {
     return v;
   }
   let t = 0, cue = -2, play = !still, to = null, W = 1, H = 1; const tgt = new THREE.Vector3(), day = new THREE.Color('#d5edf9'), dusk = new THREE.Color('#f0b08c'), dark = new THREE.Color('#24365f'), sunD = new THREE.Color('#fff3df'), sunK = new THREE.Color('#ff9d5c'), moon = new THREE.Color('#7f9fe0'), dir = new THREE.Vector3(-.5, .75, .62).normalize();
-  const api = { get playing() { return play; }, toggle() { play = !play; return play; }, at(s) { t = s; }, seek(i) { t = Math.max(0, CUES[i][1] + 1.2); cue = -2; } };
+  const api = { get playing() { return play; }, toggle() { play = !play; return play; }, at(s) { t = s; cut = true; }, seek(i) { t = Math.max(0, CUES[i][1] + 1.2); cue = -2; cut = true; } };
+  /* el camión sigue el guion y no frena: los carros le ceden el paso en cada cruce de su calle (z = 1.06) */
+  let cut = false; const mine = z => Math.abs(z - 1.06) < .1, PAD = .7;
+  const yields = (x, z, secs) => { if (!mine(z)) return false; const at = 6 + (x + 6.4) / .655; return at < 22 && ((at + PAD - t) % END + END) % END < secs * SPEED + PAD * 2; };
   if (still) t = 6.5;
   return {
     group: new THREE.Group(), size: null, api, film: true, scene, cam,
@@ -126,7 +129,8 @@ export function* film(stage, { onCue, still, env }) {
       const lerp3 = (o, a, b, c) => n < .5 ? o.copy(a).lerp(b, n * 2) : o.copy(b).lerp(c, n * 2 - 1);
       lerp3(sun.color, sunD, sunK, moon); lerp3(scene.fog.color, day, dusk, dark); sun.intensity = 1.85 - 1.45 * n; hemi.intensity = .45 - .3 * n; land.material.color.set('#9cc64a').lerp(hn, n * .8); scene.environmentIntensity = .62 - .4 * n; ring.children.forEach((m, i) => m.material.color.copy(hc[i]).lerp(hn, n * .8)); dome.userData.u.n.value = n; dome.userData.u.t.value = q.t;
       const near = tgt.distanceTo(cam.position); scene.fog.near = 7 + near; scene.fog.far = 24 + near;
-      c.tick(q.t, still || !play ? 0 : q.dt, clamp((n - .25) * 1.5)); shop.logo.userData.glow(.55 + n * .45);
+      if (cut) { cut = false; for (let i = 0; i < 80; i++) c.drive(.05, (x, z) => mine(z)); }                 // al saltar de tramo, primero se vacían los cruces del camión
+      c.tick(q.t, still || !play ? 0 : q.dt, clamp((n - .25) * 1.5), yields); shop.logo.userData.glow(.55 + n * .45);
       for (const o of [...shop.items, lona, truss]) o.userData.tick?.(q.t, n);
     },
     render(renderer, rect, vw, vh) {                                              // se dibuja solo dentro de su recuadro

@@ -1,3 +1,24 @@
+/* planta de interior: hojas con tallo y nervio que nacen de la tierra y se arquean hacia afuera */
+function plant() {
+  const N = 17, S = 16, p = [], c = [], ix = [], deep = new THREE.Color('#2f6b1f'), lit = new THREE.Color('#79b23a'), rib = new THREE.Color('#b9d97a'), k = new THREE.Color();
+  for (let i = 0; i < N; i++) {
+    const f = i / (N - 1), a = i * 2.39996 + .5, ca = Math.cos(a), sa = Math.sin(a), len = .98 - f * .42 + (i % 3) * .05, lean = .1 + f * .62, bend = .35 + f * .95, W = .085 + (i % 4) * .008, o = p.length / 3;
+    let r = .02 + f * .07, y = .33;                                                 // f: 0 = hoja central y alta, 1 = de afuera y caída
+    for (let j = 0; j <= S; j++) {
+      const s = j / S, th = lean + bend * s * s, b = Math.max(0, (s - .26) / .74), w = .009 * (1 - s) + W * Math.pow(Math.sin(Math.PI * Math.pow(b, .8)), .8);
+      if (j) { r += Math.sin(th) * len / S; y += Math.cos(th) * len / S; }
+      for (let q = -2; q <= 2; q++) {                                               // cinco puntos a lo ancho, en V suave
+        const e = q / 2, up = Math.abs(e) * w * .38, R = r - Math.cos(th) * up, Y = y + Math.sin(th) * up;
+        p.push(ca * R - sa * e * w, Y, sa * R + ca * e * w); k.copy(deep).lerp(lit, .15 + s * .5 + (i % 3) * .14); if (!q) k.lerp(rib, .55); c.push(k.r, k.g, k.b);
+        if (j < S && q < 2) { const n = o + j * 5 + q + 2; ix.push(n, n + 5, n + 1, n + 1, n + 5, n + 6); }
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals();
+  const pot = mesh(new THREE.LatheGeometry([[0, 0], [.145, 0], [.16, .015], [.205, .34], [.222, .345], [.226, .385], [.2, .39], [.192, .33]].map(v => new THREE.Vector2(...v)), 40), mat('#ffffff', { roughness: .4, side: THREE.DoubleSide }));
+  return group(pot, cyl(.196, .02, mat('#4a3423', { roughness: 1 }), 0, .335, 0), mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })));
+}
+
 /* Los 12 servicios modelados. Cada pieza se apoya en y = 0 y mide ~4 de ancho × ~3.4 de alto.
    Cada función devuelve un Group; userData.tick(t, night) anima lo que haga falta. */
 import * as THREE from 'three';
@@ -76,7 +97,7 @@ const P = {
     // sofá bajo y planta
     const sofa = mat('#35a2db', { roughness: .95 }), leg = wood(); g.add(box(2.2, .26, .72, sofa, -.35, .3, .1, .1), box(2.2, .42, .2, sofa, -.35, .52, -.2, .09), box(.22, .42, .74, sofa, -1.42, .38, .1, .09), box(.22, .42, .74, sofa, .72, .38, .1, .09));
     for (const x of [-1.35, .65]) for (const z of [-.15, .38]) g.add(cyl(.03, .16, leg, x, .11, z, .02)); g.add(put(box(.42, .36, .14, mat(INK.yellow, { roughness: .9 }), 0, 0, 0, .06), -.95, .56, .06, -.25, .15, .1), put(box(.4, .34, .14, mat(INK.magenta, { roughness: .9 }), 0, 0, 0, .06), .3, .55, .06, -.25, -.2, -.12));
-    g.add(cyl(.2, .36, mat('#fff', { roughness: .4 }), 1.55, .23, 0, .15)); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .28 + (i % 3) * .1, lf = mesh(new THREE.SphereGeometry(.17, 12, 8), mat(i % 2 ? '#5c9a1e' : '#7fb52a', { roughness: .7 })); lf.scale.set(.42, 1.5, .14); put(lf, 1.55 + Math.cos(a) * r * .5, .72 + (i % 4) * .1, Math.sin(a) * r * .5, Math.sin(a) * .5, -a, Math.cos(a) * -.6); g.add(lf); }
+    g.add(put(plant(), 1.55, .05, .02));
     return g;
   },
   offset() {
