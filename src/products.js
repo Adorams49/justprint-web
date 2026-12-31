@@ -42,7 +42,7 @@ const P = {
     const s = sheet(2.7, [[2.2, .2], [2.16, .55], [1.8, .74], [1.1, .76], [.45, .8], [.16, .98], [.08, 1.3], [.07, 1.75]], paper(art(2.7 / 3.2, 0)));
     const roll = cyl(.2, 3, mat('#fff'), 0, 1.2, -.5); roll.rotation.z = Math.PI / 2;
     const g = group(p, legs, s, roll);
-    g.userData.tick = t => { p.userData.head.position.x = Math.sin(t * 1.6) * p.userData.range; };
+    g.userData.moving = [p.userData.head]; g.userData.tick = t => { p.userData.head.position.x = Math.sin(t * 1.6) * p.userData.range; };
     return g;
   },
   lona() {
@@ -127,7 +127,7 @@ const P = {
     for (const x of [-1.75, 1.75]) g.add(box(.8, .08, .9, mat(INK.navy), x, .05, 0));
     const sign = group(box(2.5, 1.5, .18, mat('#fff'), 0, -.95, 0, .05), plane(2.36, 1.36, paper(art(1.73, 4, .42)), 0, -.95, .1), rod([-.9, 0, 0], [-.9, -.25, 0], .02, s), rod([.9, 0, 0], [.9, -.25, 0], .02, s));
     sign.position.y = 2.95; g.add(sign);
-    g.userData.tick = t => { sign.rotation.x = Math.sin(t * 1.3) * .05; };
+    g.userData.moving = [sign]; g.userData.tick = t => { sign.rotation.x = Math.sin(t * 1.3) * .05; };
     return g;
   },
   letras() {

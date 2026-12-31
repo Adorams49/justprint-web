@@ -2,9 +2,9 @@
    Lo fijo se junta en pocas mallas (una por material) y lo que se repite (vegetación, mobiliario, carros) son copias por GPU. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { INK, mat, box, mesh, canvasTex, art, logo3D, clamp } from './kit.js';
+import { INK, mat, box, mesh, fuse, canvasTex, art, logo3D, clamp } from './kit.js';
 import { rng, noise, normals, packed, asphalt, paving, plaster, turf } from './proc.js';
-import { reflective, reflects } from './post.js';
+import { reflective, reflects, unseen } from './post.js';
 
 /* acumula caras y arma una sola geometría */
 class Bucket {
@@ -67,7 +67,7 @@ export function* buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: wi
   const col = h => new THREE.Color(h), WHITE = col('#ffffff'), tint = ['#ffffff', '#ffffff', '#eaf4fb', '#fdf3d8', '#fbe3ee', '#e9f3d3', '#d5ebf8'].map(col), acc = [INK.magenta, INK.yellow, INK.blue, INK.green, '#f58220', INK.navy].map(col), grey = col('#b9c7d4'), walk = col('#dfe8ef'), grass = col('#a9cf4a');
   const X = i => -W / 2 + S + B / 2 + i * P, Z = j => -D / 2 + S + B / 2 + j * P;
   // base: una maqueta sobre tablero
-  const slab = box(W + .3, .34, D + .3, mat('#ffffff', { roughness: .5 }), 0, -.19, 0, .08), tar = asphalt(), road = mesh(new THREE.PlaneGeometry(W, D), reflective(new THREE.MeshStandardMaterial({ color: '#3a4f67', ...tar, normalScale: new THREE.Vector2(.7, .7) }), { base: .03, gain: .5, puddle: 1, blur: 2.4 }), 0, .001, 0); reflects(road); for (let i = 0, q = road.geometry.attributes.uv; i < q.count; i++) q.setXY(i, q.getX(i) * W / .9, q.getY(i) * D / .9); road.rotation.x = -Math.PI / 2; road.castShadow = false; g.add(road); if (withSlab) g.add(slab);
+  const slab = box(W + .3, .34, D + .3, mat('#ffffff', { roughness: .5 }), 0, -.19, 0, .08), tar = asphalt(), road = mesh(new THREE.PlaneGeometry(W, D), reflective(new THREE.MeshStandardMaterial({ color: '#3a4f67', ...tar, normalScale: new THREE.Vector2(.7, .7) }), { base: .03, gain: .5, puddle: 1, blur: 2.6, bend: .025 }), 0, .001, 0); reflects(road); for (let i = 0, q = road.geometry.attributes.uv; i < q.count; i++) q.setXY(i, q.getX(i) * W / .9, q.getY(i) * D / .9); road.rotation.x = -Math.PI / 2; road.castShadow = false; g.add(road); if (withSlab) g.add(slab);
   const line = col('#f4f7fa');
   for (let i = 0; i <= NX; i++) for (let k = -D / 2 + .15; k < D / 2; k += .42) plain.quad([-W / 2 + S / 2 + i * P - .015, .004, k + .2], [.03, 0, 0], [0, 0, -.2], undefined, line);
   for (let j = 0; j <= NZ; j++) for (let k = -W / 2 + .15; k < W / 2; k += .42) plain.quad([k, .004, -D / 2 + S / 2 + j * P + .015], [.2, 0, 0], [0, 0, -.03], undefined, line);
@@ -152,7 +152,7 @@ export function* buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: wi
   const blob = (r, y, k) => { const o = new THREE.IcosahedronGeometry(r, 2), q = o.attributes.position, n = new THREE.Vector3(); for (let i = 0; i < q.count; i++) { n.fromBufferAttribute(q, i).normalize(); n.multiplyScalar(r * (1 - k + k * 2 * noise(n.x * 3 + 7, n.y * 3 + n.z * 4 + 7, 3))); q.setXYZ(i, n.x, n.y + y, n.z); } o.computeVertexNormals(); return o; }, leaf = turf(), foliage = c => new THREE.MeshStandardMaterial({ color: c, ...leaf });
   inst(blob(.19, .31, .15), foliage('#86bd2e'), trees, (p, i) => T(p[0], .05, p[1], p[2], i), .4); inst(blob(.1, .06, .16), foliage('#6fa829'), bushes, (p, i) => T(p[0], .05, p[1], p[2], i * 2.1), .4);
   const at = (m) => { m.updateMatrix(); const g = m.geometry.clone().applyMatrix4(m.matrix); return g.index ? g.toNonIndexed() : g; }, join = l => mergeGeometries(l.map(at)), slabOf = (w, h, d, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), null, x, y, z);   // caja simple: lo pequeño no necesita cantos redondos
-  const cone = (r, h, x, z, a) => { const m = mesh(new THREE.ConeGeometry(r, h, 3), null, x, h / 2, z); m.rotation.z = a; return m; }; inst(join([cone(.006, .05, 0, 0, .1), cone(.006, .04, .012, .008, -.35), cone(.005, .045, -.01, .01, .4), cone(.005, .035, .002, -.012, -.1)]), mat('#8fc23a', { roughness: .9 }), grassy, (p, i) => T(p[0], .05, p[1], p[2], i * 1.3), .45);
+  const cone = (r, h, x, z, a) => { const m = mesh(new THREE.ConeGeometry(r, h, 3), null, x, h / 2, z); m.rotation.z = a; return m; }; inst(join([cone(.006, .05, 0, 0, .1), cone(.006, .04, .012, .008, -.35), cone(.005, .045, -.01, .01, .4), cone(.005, .035, .002, -.012, -.1)]), mat('#8fc23a', { roughness: .9 }), grassy, (p, i) => T(p[0], .05, p[1], p[2], i * 1.3), .45); if (grassy.length) { const o = unseen(g.children[g.children.length - 1]); o.castShadow = false; }
   inst(join([slabOf(.19, .012, .06, 0, .05, 0), slabOf(.19, .05, .01, 0, .085, -.032), slabOf(.012, .05, .055, -.075, .025, 0), slabOf(.012, .05, .055, .075, .025, 0)]), mat('#a8794c', { roughness: .7 }), benches, p => T(p[0], .072, p[1], 1, p[2])); yield;
   inst(join([slabOf(.055, .07, .1, 0, 0, 0)]), mat('#e6ebef', { roughness: .5 }), acs, p => T(p[0], p[1], p[2], 1), .25); inst(new THREE.CylinderGeometry(.024, .024, .004, 14).rotateZ(Math.PI / 2).translate(-.029, 0, .014), mat('#26323f', { roughness: .8 }), acs, p => T(p[0], p[1], p[2], 1));
   inst(new THREE.CylinderGeometry(.004, .009, .5, 6).translate(0, .25, 0), mat('#8b98a6', { roughness: .4, metalness: .7 }), masts, p => T(p[0], p[1], p[2], p[3])); const beacon = new THREE.MeshBasicMaterial({ color: '#d3122b' }); inst(new THREE.SphereGeometry(.018, 10, 8).translate(0, .51, 0), beacon, masts, p => T(p[0], p[1], p[2], p[3]));
@@ -166,7 +166,7 @@ export function* buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: wi
 
   // el rótulo en el edificio más alto
   yield;
-  const logo = logo3D(1.35, { depth: 60, halo: '#fff0b8' }), rack = group2(Math.min(1.3, (tallest.w / 2 - .05) / .4), tallest); logo.position.set(tallest.x, tallest.t + .55, tallest.z + .05); g.add(logo, rack);
+  const logo = logo3D(1.35, { depth: 60, halo: '#fff0b8' }), rack = group2(Math.min(1.3, (tallest.w / 2 - .05) / .4), tallest); logo.position.set(tallest.x, tallest.t + .55, tallest.z + .05); g.add(fuse(logo), fuse(rack));
   const sky = beamMat('#a9cfff'), spotsUp = [-1, 1].map(e => { const o = new THREE.Mesh(new THREE.CylinderGeometry(.75, .035, 7, 28, 1, true).translate(0, 3.5, 0), sky); for (let i = 0, q = o.geometry.attributes.uv; i < q.count; i++) q.setY(i, 1 - q.getY(i)); o.position.set(tallest.x + e * tallest.w * .42, tallest.t + .02, tallest.z - tallest.d * .3); g.add(o); return o; });   // reflectores que barren el cielo detrás del rótulo
   function group2(w, t) { const o = new THREE.Group(); for (const s of [-.4, 0, .4]) o.add(box(.03, .7, .03, mat('#5b6d80'), t.x + s * w, t.t + .3, t.z, .005)); return o; }
 
@@ -180,7 +180,7 @@ export function* buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: wi
   /* cada parte (carrocería, vidrio, llantas, luces) es una sola malla con una copia por carro */
   const fleet = [], coat = new THREE.MeshPhysicalMaterial({ color: '#fff', roughness: .35, clearcoat: 1, clearcoatRoughness: .08 }), tire = mat('#15181c', { roughness: .85 }), hub = mat('#cfd6dc', { roughness: .3, metalness: .8 }), headM = beamMat('#ffe9bd');
   const blur = new THREE.MeshBasicMaterial({ color: '#050d18', transparent: true, opacity: .5, depthWrite: false, map: pool.map });
-  const part = (kind, list, m, { paint = false, cast = true } = {}) => { const who = cars.filter(c => c.kind.startsWith(kind)); if (!who.length) return; const o = new THREE.InstancedMesh(join(list), m, who.length); o.castShadow = o.receiveShadow = cast; o.frustumCulled = false; if (paint) who.forEach((c, i) => o.setColorAt(i, tone.set(c.paint))); g.add(o); fleet.push([o, who]); };
+  const part = (kind, list, m, { paint = false, cast = true } = {}) => { const who = cars.filter(c => c.kind.startsWith(kind)); if (!who.length) return; const o = new THREE.InstancedMesh(join(list), m, who.length); o.castShadow = o.receiveShadow = cast; o.frustumCulled = false; if (paint) who.forEach((c, i) => o.setColorAt(i, tone.set(c.paint))); g.add(o); fleet.push([o, who]); if (!paint && m !== lampsM && m !== tailM) unseen(o); };
   const wheel = (x, z, r, w) => { const m = mesh(new THREE.CylinderGeometry(r, r, w, 18), null, x, .042, z); m.rotation.x = Math.PI / 2; return m; }, disk = (w, h, x, y, z, ry) => { const m = mesh(new THREE.PlaneGeometry(w, h), null, x, y, z); m.rotation.y = ry; return m; }, ball = (x, y, z) => mesh(new THREE.SphereGeometry(.014, 8, 6), null, x, y, z);
   const flat = (w, h) => mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), null, 0, .004, 0), light = x => mesh(new THREE.CylinderGeometry(.13, .018, .8, 16, 1, true).translate(0, .4, 0).rotateZ(-Math.PI / 2 - .07), null, x, .1, 0);
   for (const [kind, l, bodies, cabin] of [['van', .42, [box(.302, .2, .188, null, -.05, .15, 0, .014), box(.126, .144, .18, null, .143, .122, 0, .025)], [box(.05, .07, .165, null, .181, .155, 0, .01)]], ['car', .34, [box(.34, .1, .17, null, 0, .09, 0, .035), box(.15, .012, .13, null, -.02, .204, 0, .005)], [box(.177, .075, .15, null, -.02, .165, 0, .03)]]]) {
@@ -209,7 +209,7 @@ export function* buildCity(seed, small, { NX = 7, NZ = 5, reserve = {}, slab: wi
   const size = new THREE.Vector2(W, D);
   return {
     group: g, size, tallest,
-    drive, glassy: [...fac, glass, coat, shop],                                    // reflejan el cielo en vez del estudio
+    drive, fleet: fleet.map(f => f[0]), glassy: [...fac, glass, coat, shop],                                    // reflejan el cielo en vez del estudio
     tick(t, dt, night, blocked) {
       drive(dt, blocked);
       for (const c of cars) {

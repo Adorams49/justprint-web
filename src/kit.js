@@ -1,7 +1,7 @@
 /* Herramientas de modelado: materiales, texturas impresas y piezas básicas. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOGO } from './shapes.js';
 import { printArt, weave, grain, brushed, woodMap } from './proc.js';
 
@@ -26,7 +26,7 @@ export const lacquer = c => keep('l' + c, () => new THREE.MeshPhysicalMaterial({
 export const canvasCloth = map => new THREE.MeshPhysicalMaterial({ map, roughness: .9, specularIntensity: .2, bumpMap: weave(16), bumpScale: .9 });
 /* tinta sobre papel o lona: casi sin reflejo, para que el color impreso se vea fiel */
 export const paper = (map, o = {}) => new THREE.MeshPhysicalMaterial({ map, roughness: .8, specularIntensity: .12, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide, ...o });
-export const clear = (color = '#dff3ff', opacity = .3) => new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity, roughness: .04, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false });
+export const clear = (color = '#dff3ff', opacity = .3) => new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity, roughness: .04, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true });      // en dos pasadas three compila a medio dibujo y se traba
 
 /* ---------- piezas ---------- */
 export function mesh(geo, m, x = 0, y = 0, z = 0) {
@@ -44,6 +44,27 @@ export function rod(a, b, r, m, seg = 8) {
   o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
   return o;
 }
+/* junta las piezas quietas que comparten material en una sola malla: la tienda pasa de cientos de dibujos a unas decenas.
+   moving = piezas que se animan y deben seguir sueltas */
+export function fuse(root, moving = []) {
+  root.updateWorldMatrix(true, true); const inv = root.matrixWorld.clone().invert(), sets = new Map(), gone = new Set(), M = new THREE.Matrix4();
+  (function walk(o) {
+    if (moving.includes(o)) return; o.children.forEach(walk);
+    if (!o.isMesh || o.isInstancedMesh || [o.material].flat().some(m => m.transparent)) return; gone.add(o); const gs = o.geometry.groups;
+    (Array.isArray(o.material) ? gs.map(q => [o.material[q.materialIndex], q]) : [[o.material, null]]).forEach(([m, q]) => { const k = [m.uuid, o.castShadow, o.receiveShadow].join(); if (!sets.has(k)) sets.set(k, { m, l: [] }); sets.get(k).l.push([o, q]); });
+  })(root);
+  for (const { m, l } of sets.values()) {
+    const names = ['position', 'normal', 'uv', ...(m.vertexColors ? ['color'] : [])];
+    const g = mergeGeometries(l.map(([o, q]) => {
+      const s = o.geometry, n = s.attributes.position.count, c = new THREE.BufferGeometry(); for (const a of names) c.setAttribute(a, s.attributes[a] ? s.attributes[a].clone() : new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+      const all = s.index ? Array.from(s.index.array) : [...Array(n).keys()]; c.setIndex(q ? all.slice(q.start, q.start + q.count) : all); return c.applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld));
+    }));
+    const o = mesh(g, m); o.castShadow = l[0][0].castShadow; o.receiveShadow = l[0][0].receiveShadow; root.add(o);
+  }
+  for (const o of gone) for (const c of [...o.children]) if (!gone.has(c)) root.attach(c);                                  // lo que no se junta no se pierde con su pieza
+  gone.forEach(o => o.removeFromParent());
+  return root;
+}
 export function group(...c) { const g = new THREE.Group(); g.add(...c.flat()); return g; }
 export const put = (o, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
 
@@ -56,14 +77,14 @@ export function canvasTex(w, h, draw) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
   return t;
 }
-const loader = new THREE.TextureLoader(), imgs = new Map();
+const loader = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none' }), imgs = new Map();
 let ready = () => {};
 export const onPhoto = f => { ready = f; };
 /* foto del sitio; aspect recorta como "cover" */
 export function photo(name, aspect) {
   const key = name + (aspect || '');
   if (imgs.has(key)) return imgs.get(key);
-  const t = loader.load(IMG + name, x => { if (aspect) cover(x, aspect); x.image.decode?.().then(() => ready(x), () => {}); });
+  const t = new THREE.Texture(); t.flipY = false; loader.load(IMG + name, bmp => { t.image = bmp; if (aspect) cover(t, aspect); t.needsUpdate = true; ready(t); });   // se decodifica fuera del hilo principal: subirla no traba
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
   imgs.set(key, t);
   return t;

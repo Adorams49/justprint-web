@@ -185,5 +185,38 @@ export function softShadows(taps) {
     return mix( 1., lit / float( TS ), shadowIntensity );
   }`;
   THREE.ShaderChunk[k] = `#ifndef JP_S\n#define JP_S ${taps}\n#define JP_B 10\n#endif\n` + src.slice(0, open) + body + src.slice(e);
-  return true;
+  layered(k); return true;
+}
+/* ---------- sombras por capas para el recorrido (tres luces = tres mapas de UN mismo sol) ----------
+   0 = ciudad fija, 1 = tienda fija, 2 = lo que se mueve. Las fijas se calculan una vez: no se arrastran ni tiemblan con la cámara.
+   Filtro de tienda 5x5 con comparación de la GPU (9 lecturas): suave y sin grano. */
+function layered(k) {
+  const C = THREE.ShaderChunk, l = 'lights_fragment_begin', decl = 'uniform sampler2D directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];', a = C[l].indexOf('#pragma unroll_loop_start', C[l].indexOf('DirectionalLight directionalLight;')), z = C[l].indexOf('#pragma unroll_loop_end', a) + '#pragma unroll_loop_end'.length;
+  C[k] = C[k].replace(decl, `
+    #if NUM_DIR_LIGHT_SHADOWS == 3
+      uniform sampler2DShadow directionalShadowMap[ 3 ];
+      float layer( sampler2DShadow m, vec4 c, vec2 size, float bias ) {
+        vec3 p = c.xyz / c.w; vec2 e = min( p.xy, 1. - p.xy ); float b = min( e.x, e.y ); p.z += bias; if ( b <= 0. || p.z >= 1. ) return 1.;
+        vec2 uv = p.xy * size, base = floor( uv + .5 ), s = uv + .5 - base, px = 1. / size; base = ( base - .5 ) * px;
+        vec3 wx = vec3( 4. - 3. * s.x, 7., 1. + 3. * s.x ), wy = vec3( 4. - 3. * s.y, 7., 1. + 3. * s.y ), ox = vec3( ( 3. - 2. * s.x ) / wx.x - 2., ( 3. + s.x ) / 7., s.x / wx.z + 2. ) * px.x, oy = vec3( ( 3. - 2. * s.y ) / wy.x - 2., ( 3. + s.y ) / 7., s.y / wy.z + 2. ) * px.y;
+        #define JT( i, j ) wx[ i ] * wy[ j ] * textureLod( m, vec3( base + vec2( ox[ i ], oy[ j ] ), p.z ), 0. )
+        float r = ( JT( 0, 0 ) + JT( 1, 0 ) + JT( 2, 0 ) + JT( 0, 1 ) + JT( 1, 1 ) + JT( 2, 1 ) + JT( 0, 2 ) + JT( 1, 2 ) + JT( 2, 2 ) ) / 144.;
+        return mix( 1., r, smoothstep( 0., .06, b ) );
+      }
+    #else
+      ${decl}
+    #endif`);
+  const one = i => `layer( directionalShadowMap[ ${i} ], vDirectionalShadowCoord[ ${i} ], directionalLightShadows[ ${i} ].shadowMapSize, directionalLightShadows[ ${i} ].shadowBias )`;
+  C[l] = C[l].slice(0, a) + `
+    #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 3
+      directionalLight = directionalLights[ 0 ]; getDirectionalLightInfo( directionalLight, directLight );
+      if ( receiveShadow && dot( geometryNormal, directLight.direction ) > 0. ) directLight.color *= ${one(0)} * ${one(1)} * ${one(2)};
+      RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+    #else
+    ` + C[l].slice(a, z) + '\n    #endif\n' + C[l].slice(z);
+}
+/* luz que solo aporta su mapa de sombras; box = [izq, der, abajo, arriba, cerca, lejos] visto desde el sol */
+export function shadowLayer(light, w, h) {
+  const s = light.shadow, m = s.map = new THREE.WebGLRenderTarget(w, h), d = m.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
+  d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; s.mapSize.set(w, h); light.castShadow = true; s.autoUpdate = false; return light;
 }

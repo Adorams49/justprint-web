@@ -84,13 +84,20 @@ function mount(el, factory, data = {}) {
 }
 /* ---------- preparación: compilar y subir a la GPU antes de que la escena se vea, por partes, para no congelar el scroll ---------- */
 const nap = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 16 }) : setTimeout(r, 8)), draws = [], later = [];
-let busy = false, since = 0, hurry = false;
-const slice = async () => { if (performance.now() - since > (hurry ? 16 : 7)) { await nap(); since = performance.now(); } };                   // trabaja unos ms y le devuelve el turno al scroll; más si ya la están esperando en pantalla
+let holding = false, busy = false, since = 0, hurry = false;
+const rest = () => new Promise(r => setTimeout(r, 24));
+const slice = async () => { if (performance.now() - since > (hurry ? 16 : onAir ? 4 : 7)) { await (onAir ? rest() : nap()); since = performance.now(); } };                   // trabaja unos ms y le devuelve el turno al scroll; más si ya la están esperando en pantalla
+const shadowRT = new THREE.WebGLRenderTarget(4, 4);
 async function toGPU(root, sc = scene, cam = camera, rt = null) {                     // rt: si la escena se dibuja en una textura, sus materiales se compilan para esa salida
   const seen = new Set(), jobs = [], all = []; root.traverse(o => { if (o.isMesh) all.push(o); });
-  const fresh = o => { const n = [o.material].flat().filter(m => !seen.has(m)); n.forEach(m => seen.add(m)); return n.length; };
-  for (const o of all) if (fresh(o)) { await slice(); renderer.setRenderTarget(rt); jobs.push(renderer.compileAsync(o, cam, sc)); renderer.setRenderTarget(null); }
+  // un mismo material necesita otro programa según la pieza que lo usa (copias, colores, atributos): cada variante se compila antes de verse
+  const kind = o => [o.isInstancedMesh, Boolean(o.instanceColor), o.receiveShadow, Object.keys(o.geometry.attributes)].join(), fresh = o => { const k = kind(o), n = [o.material].flat().map(m => m.uuid + k).filter(m => !seen.has(m)); n.forEach(m => seen.add(m)); return n.length; };
+  const sides = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
+  const depth = o => { const own = o.material, ms = [own].flat(); for (const m of ms) { const side = m.shadowSide ?? sides[m.side], k = [side, Boolean(m.map), kind(o)].join(); if (seen.has(k)) continue; seen.add(k); const d = new THREE.MeshDepthMaterial({ side, map: m.map || null }); o.material = d; renderer.setRenderTarget(shadowRT); jobs.push(renderer.compileAsync(o, cam, sc)); renderer.setRenderTarget(null); } o.material = own; };   // y la versión que dibuja su sombra
+  const calm = async () => { if (!onAir) return; await Promise.race([jobs[jobs.length - 1], new Promise(r => setTimeout(r, 500))]); await rest(); };   // con el recorrido en pantalla se compila de uno en uno, para no trabarlo
+  for (const o of all) if (fresh(o)) { await slice(); await calm(); renderer.setRenderTarget(rt); jobs.push(renderer.compileAsync(o, cam, sc)); renderer.setRenderTarget(null); if (o.castShadow) depth(o); }
   await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 4000))]);                      // compila en segundo plano
+  for (let i = 0; i < 400 && renderer.info.programs.some(p => !p.isReady()); i++) await new Promise(r => setTimeout(r, 15));   // dibujar con uno a medias congela la página
   const maps = new Set(); root.traverse(o => { for (const m of [o.material].flat()) if (m) for (const v of Object.values(m)) if (v?.isTexture && v.image?.width) maps.add(v); });
   for (const t of maps) { if (renderer.properties.get(t).__version === t.version) continue; await slice(); renderer.initTexture(t); }
   if (!stages.some(s => s.live)) return;
@@ -101,7 +108,7 @@ async function toGPU(root, sc = scene, cam = camera, rt = null) {               
 async function prepare(s) {
   await s.build(); const r = s.el.getBoundingClientRect(); s.w = r.width * PX; s.h = r.height * PX; s.def.layout?.(s.w, s.h);
   const { parts = [], need = 0 } = s.def; for (const p of parts.slice(0, need)) { await nap(); p(); }
-  await (s.def.film ? toGPU(s.def.scene, s.def.scene, s.def.cam, s.def.target) : toGPU(s.group)); s.live = true;
+  await (s.def.film ? toGPU(s.def.scene, s.def.scene, s.def.cam, s.def.target) : toGPU(s.group)); if (s.def.bake) { await nap(); s.def.bake(renderer); } s.live = true;
   for (const p of parts.slice(need)) later.push(async () => { const o = p(); await toGPU(o); });
 }
 /* primer dibujo en un solo píxel: sube la geometría sin que se note */
@@ -118,7 +125,9 @@ function firstDraw() {
 async function work() {
   if (busy) return; busy = true;
   const far = s => { const r = s.el.getBoundingClientRect(); return r.top > vh ? r.top - vh : r.bottom < 0 ? -r.bottom * 1.5 : 0; };
-  for (;;) { const s = stages.filter(s => !s.job).sort((a, b) => far(a) - far(b))[0]; if (!s && !later.length) break; hurry = Boolean(s) && !far(s); await nap(); try { await (s ? s.prep() : later.shift()()); } catch (e) { console.error(e); } }
+  for (;;) { const s = stages.filter(s => !s.job).sort((a, b) => far(a) - far(b))[0]; if (!s && !later.length) break;
+    if (onAir && !(s && far(s) < vh * .9)) { holding = true; await new Promise(r => setTimeout(r, 250)); holding = false; continue; }   // preparar otras secciones traba la gráfica: mientras se ve el recorrido solo se adelanta la que sigue
+    hurry = Boolean(s) && !far(s); await nap(); try { await (s ? s.prep() : later.shift()()); } catch (e) { console.error(e); } }
   busy = false;
 }
 /* ---------- mancha de tinta: el color nuevo de una sección se derrama desde el centro ---------- */
@@ -146,8 +155,12 @@ function wipeTick(dt) {
   u.uP.value.set(cx / vw * 2 - 1, 1 - cy / vh * 2, r.width / vw * 2, r.height / vh * 2); u.uS.value.set(r.width * PX, r.height * PX);
   u.uO.value.set(0, -(q.top + q.height * .55 - cy) * PX); u.uR.value = Math.hypot(vw / 2, vh) * PX; u.uT.value = 1 - Math.pow(1 - wipe.t, 2.2);
 }
-let last = 0, slow = 0, frames = 0, drop = false;
+let last = 0, slow = 0, frames = 0, drop = false, raw = 0, hz = .0167, odd = false, lastY = 0, onAir = null; const beat = [];
 function frame(ms) {
+  /* con el recorrido a la vista en pantallas de 90 Hz o más, un equipo que no llega a esa velocidad dibuja uno de cada dos cuadros: ritmo parejo en vez de tirones */
+  beat.push(ms - raw); raw = ms; if (beat.length === 40) { hz = beat.sort((a, b) => a - b)[8] / 1000; beat.length = 0; }
+  const half = onAir?.target && onAir.post.tier > 0 && hz < .0112, y = scrollY, moved = y !== lastY; lastY = y; odd = half && !odd;
+  if (odd && !moved) { lenis?.raf(ms); return; }                                   // nada se movió: la pantalla conserva el cuadro anterior
   const t = ms / 1000, dt = Math.min(.05, Math.max(.001, t - last)); last = t;
   if (drop) { drop = false; quality = Math.max(1, quality - .3); renderer.setPixelRatio(Math.min(devicePixelRatio, quality)); }   // antes de dibujar, para que no parpadee
   lenis?.raf(ms); firstDraw();
@@ -157,7 +170,7 @@ function frame(ms) {
   key.color.copy(DAY).lerp(NIGHT, night); shade.material.opacity = .3 + .25 * night;
   camera.position.x = mouse.x * .5; camera.position.y = mouse.y * .3; camera.lookAt(0, 0, 0);
   const wx = mouse.tx * vw * PX / 2, wy = mouse.ty * vh * PX / 2; wipeTick(dt);
-  let shot = null;
+  let shot = null; onAir = null;
   for (const s of stages) {
     const r = s.el.getBoundingClientRect(), on = r.width > 0 && r.bottom > -vh * .14 && r.top < vh * 1.14;
     if (!on || !s.live) { if (s.def) s.group.visible = false; if (on && r.top < vh && r.bottom > 0) work(); continue; }
@@ -166,13 +179,14 @@ function frame(ms) {
     if (Math.abs(w - s.w) > .02 || Math.abs(h - s.h) > .02) { s.w = w; s.h = h; s.def.layout?.(w, h); }
     if (s.def.size) s.group.scale.setScalar(Math.min(w / s.def.size[0], h / s.def.size[1]));
     s.group.position.set((r.left + r.width / 2 - vw / 2) * PX, -(cy - vh / 2) * PX, 0);
-    s.def.update({ t, dt, night, wx: wx - s.group.position.x, wy: wy - s.group.position.y, mx: mouse.x, my: mouse.y, vis: clamp(1 - Math.abs(cy - vh / 2) / (vh * .5 + r.height * .3)), p: clamp((vh - r.top) / (vh + r.height)) });
-    if (s.def.film && r.bottom > 0 && r.top < vh) shot = [s.def, r];
+    s.def.update({ t, dt, night, hold: odd, wx: wx - s.group.position.x, wy: wy - s.group.position.y, mx: mouse.x, my: mouse.y, vis: clamp(1 - Math.abs(cy - vh / 2) / (vh * .5 + r.height * .3)), p: clamp((vh - r.top) / (vh + r.height)) });
+    if (s.def.film && r.bottom > 0 && r.top < vh) { shot = [s.def, r]; onAir = s.def; }
   }
   const buf = renderer.state.buffers; buf.depth.setMask(true); buf.color.setMask(true); renderer.clear();   // lo transparente deja la profundidad bloqueada
-  if (shot) shot[0].render(renderer, shot[1], vw, vh); renderer.render(scene, camera);
+  if (shot) shot[0].render(renderer, shot[1], vw, vh); shade.visible = stages.some(o => o.live && !o.def.film && o.group.visible); if (shade.visible || wipe) renderer.render(scene, camera);   // con solo el recorrido a la vista no hay sombras de pared que calcular
   // si el equipo no alcanza, baja la resolución antes que la fluidez
-  if (!busy && dt < .05 && devicePixelRatio > 1 && quality > 1) {
+  if (shot?.[0].target) slow = frames = 0;                                         // el recorrido ajusta su propia calidad
+  else if ((!busy || holding) && dt < .05 && devicePixelRatio > 1 && quality > 1) {
     slow += dt; if (++frames === 45) { drop = slow / 45 > .0195; slow = frames = 0; }
   }
 }
@@ -318,7 +332,7 @@ function homePage() {
   // la toma: rótulo con la categoría que se está viendo
   const cap = $('#filmCap'), ticks = $('#filmTicks'), pause = $('#filmPause');
   ticks.innerHTML = CUES.map(([id], i) => `<button type="button" data-i="${i}" aria-label="${esc(services[indexOf(id)].title)}"></button>`).join('');
-  apis.film = mount(st('film'), film, { still, get env() { return scene.environment; }, get renderer() { return renderer; }, get busy() { return busy; }, onCue(i) {
+  apis.film = mount(st('film'), film, { still, get env() { return scene.environment; }, get renderer() { return renderer; }, get busy() { return busy && !holding; }, onCue(i) {
     cap.classList.toggle('is-on', i >= 0); $$('button', ticks).forEach((b, k) => b.classList.toggle('is-on', k === i)); if (i < 0) return;
     const s = services[indexOf(CUES[i][0])]; cap.href = svcUrl(s.id); cap.innerHTML = `<strong>${esc(s.title)}</strong><span>${esc(s.sub)}</span>`; cap.style.setProperty('--tag', s.color); cap.getAnimations().forEach(a => a.cancel()); if (!still) cap.animate([{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' });
   } });
