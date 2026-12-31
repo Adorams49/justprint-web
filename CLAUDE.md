@@ -42,7 +42,7 @@ Only `index.html`, `guia-de-archivos.html`, `404.html`, `assets/`, `servicios/`,
 
 `build.py` turns the JSON into the `SERVICES` global in `data.js`. `config.js` and `data.js` are classic scripts whose globals the bundled module reads.
 
-Service ids are also hardcoded elsewhere: `CUES` and the shop layout in `src/film.js`, the models in `src/products.js`, the catalog index in `src/main.js`, and `service` in `GALLERY`. Renaming or removing an id used by `CUES` or the catalog index throws at load and stops the home page script. A new service also needs `assets/img/c-<img>.webp` and `m-<img>.webp`, and a model (otherwise it shows the `lona` one). Service names are repeated in the ribbon words (`src/main.js`), its `aria-label` (`index.html`) and the first FAQ answer.
+Service ids are also hardcoded elsewhere: `CUES` and the shop layout in `src/film.js`, the models in `src/products.js`, the catalog index in `src/main.js`, and `service` in `GALLERY`. Renaming or removing an id used by `CUES` or the catalog index throws at load and stops the home page script. A new service also needs `assets/img/c-<img>.webp` and `m-<img>.webp` (then run `python tools/make_small.py`, which needs Pillow, for the light `-sm` versions that `build.py` offers to phones), and a model (otherwise it shows the `lona` one). Service names are repeated in the ribbon words (`src/main.js`), its `aria-label` (`index.html`) and the first FAQ answer.
 
 ## 3D architecture
 

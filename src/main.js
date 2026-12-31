@@ -63,7 +63,6 @@ function boot() {
   renderer.toneMapping = THREE.NoToneMapping;            // colores de tinta sin alterar
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.BasicShadowMap; // el filtro suave lo pone softShadows();
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, 1, 120);
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(studio(), .03).texture; pm.dispose();
   key = new THREE.DirectionalLight(DAY, 2.2); key.position.set(-5, 8, 13); key.castShadow = true;
   key.shadow.bias = -.0011; key.shadow.normalBias = .035;
   // la "pared": solo se ven las sombras, el color lo pone cada sección en CSS
@@ -73,6 +72,7 @@ function boot() {
   scene.add(key, key.target, shade);
   return true;
 }
+function lightUp() { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(studio(), .03).texture; pm.dispose(); }
 function resize() {
   const w = root.clientWidth, h = Math.max(innerHeight, tall?.offsetHeight || 0);     // la pantalla con las barras del navegador escondidas
   if (w === vw && vh && h - vh < 130 && matchMedia('(pointer: coarse)').matches) return;   // la barra del celular no cuenta
@@ -380,13 +380,17 @@ chrome();
 if (home) homePage(); else if (document.body.dataset.service) mount($('[data-scene="single"]'), S.single, { id: document.body.dataset.service });
 mount($('[data-scene="sign"]'), S.sign);
 
+/* el arranque va por pasos: de una sola vez congelaba el celular casi medio segundo */
+const fonts = Promise.race([Promise.all([document.fonts.load('900 100px "JP Wide"', 'Expertos'), document.fonts.load('700 40px "JP Display"', 'a')]), new Promise(r => setTimeout(r, 2500))]);
+await nap();
 if (boot()) {
+  await nap(); lightUp(); await nap();
   resize(); addEventListener('resize', resize);
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mouse.on = true; mouse.tx = e.clientX / innerWidth * 2 - 1; mouse.ty = 1 - e.clientY / innerHeight * 2; } });
   const go = async () => {
     await stages[0].prep(); renderer.setAnimationLoop(frame);
     setTimeout(work, still || !home ? 100 : 1200);                                  // el resto se prepara mientras la impresora saca el titular
   };
-  Promise.race([Promise.all([document.fonts.load('900 100px "JP Wide"', 'Expertos'), document.fonts.load('700 40px "JP Display"', 'a')]), new Promise(r => setTimeout(r, 2500))]).then(go, go);
+  fonts.then(go, go);
 } else if (lenis) requestAnimationFrame(function f(t) { lenis.raf(t); requestAnimationFrame(f); });
 window.__jp = { apis, stages, lenis, get renderer() { return renderer; } };

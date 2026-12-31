@@ -83,7 +83,7 @@ def nav_html(p, home=False):
     return f"""<a class="skip" href="#contenido">Saltar al contenido</a>
 <canvas id="gl" aria-hidden="true"></canvas>
 <header class="nav" id="nav">
-  <a class="nav__logo" href="{h}#inicio" aria-label="Just Print, inicio"><img src="{p}assets/img/logo.png" alt="Just Print" width="901" height="573"></a>
+  <a class="nav__logo" href="{h}#inicio" aria-label="Just Print, inicio"><img src="{p}assets/img/logo-nav.webp" alt="Just Print" width="236" height="150"></a>
   <nav id="navLinks" class="nav__links" aria-label="Principal">
     <a href="{h}#servicios">Servicios</a>
     <a href="{h}#proceso">Proceso</a>
@@ -145,6 +145,13 @@ def page(p, attrs, head, main):
 """
 
 
+def srcset(name, w, sizes):
+    """Ofrece también la versión ligera, si tools/make_small.py ya la generó."""
+    if not (ROOT / "assets" / "img" / f"{name}-sm.webp").exists():
+        return ""
+    return f' srcset="../assets/img/{name}-sm.webp {w}w, ../assets/img/{name}.webp 800w" sizes="{sizes}"'
+
+
 # ---------------------------------------------------------------- páginas de servicio
 def summary(s):
     txt = f'{s["sub"]} {s["text"][0]}'
@@ -169,7 +176,7 @@ def service_page(i, s):
     # main.js pone el enlace con el mensaje empezado; sin JavaScript llevan a Contacto
     quote_btns = f'<a class="btn" data-wa="{esc(s["title"])}" href="../index.html#contacto">Cotizar por WhatsApp</a><a class="btn btn--line" data-mailq="{esc(s["title"])}" href="../index.html#contacto">Cotizar por correo</a>'
     others = "\n".join(
-        f'      <a href="{o["id"]}.html"><img src="../assets/img/c-{o["img"]}.webp" alt="" width="800" height="407" loading="lazy"><strong>{esc(o["title"])}</strong><span>{esc(o["sub"])}</span></a>'
+        f'      <a href="{o["id"]}.html"><img src="../assets/img/c-{o["img"]}.webp"{srcset("c-" + o["img"], 480, "(max-width: 820px) 91vw, 30vw")} alt="" width="800" height="407" loading="lazy"><strong>{esc(o["title"])}</strong><span>{esc(o["sub"])}</span></a>'
         for o in (services[(i + k) % n] for k in (1, 2, 3)))
     prev, nxt = services[(i - 1) % n], services[(i + 1) % n]
     main = f"""  <section class="one" style="--c:{s['color']}"><div class="wrap one__in">
@@ -184,7 +191,7 @@ def service_page(i, s):
   </div></section>
 
   <section class="det" id="descripcion" style="--c:#ffffff"><div class="wrap det__in up">
-    <img src="../assets/img/m-{s['img']}.webp" alt="Ejemplos de {esc(s['title'].lower())}" width="800" height="1245" loading="lazy">
+    <img src="../assets/img/m-{s['img']}.webp"{srcset("m-" + s["img"], 660, "(max-width: 820px) 91vw, 38vw")} alt="Ejemplos de {esc(s['title'].lower())}" width="800" height="1245" loading="lazy">
     <div>
       <p class="kicker">Sobre este servicio</p>
       <h2>{esc(s['title'])}</h2>

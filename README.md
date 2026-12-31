@@ -41,7 +41,7 @@ Doble clic en **`preview.bat`**. Abre `http://localhost:8080` con lo que haya en
 | `index.html` | Textos fijos de la página principal. |
 | `build.py` | Encabezado, menú, pie y plantilla de las páginas de servicio y guía de archivos (`GUIDE_STEPS`, `GUIDE_SIZES`). También el dominio (`DOMAIN`). |
 | `assets/css/style.css` | Estilos. |
-| `assets/img/` | Fotos y logos. |
+| `assets/img/` | Fotos y logos. Al cambiar una foto `c-` o `m-` o el logo, corre `python tools/make_small.py` (necesita Pillow) para rehacer sus versiones ligeras, y después `build.py`. |
 | `src/` | El 3D. |
 
 **No edites a mano** lo que generan los programas, porque se pierde en la siguiente compilación:

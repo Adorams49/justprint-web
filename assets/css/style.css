@@ -69,7 +69,7 @@ h2 + p { margin-top: 1.4rem; }
   .nav__cta.btn:hover { transform: none; box-shadow: none; background: #c4066c; border-color: #c4066c; color: #fff; }
 }
 [data-theme=dark] .nav { background: var(--night); color: #fff; --ink: #fff; --inv: var(--navy); }
-[data-theme=dark] .nav__logo img { content: url(../img/logo-white-mark.png); height: 40px; }
+[data-theme=dark] .nav__logo img { content: url(../img/logo-white-nav.webp); height: 40px; }
 [data-theme=dark] .nav__lamp { color: #ffe100; }
 
 /* ---------- inicio ---------- */
