@@ -22,6 +22,32 @@
     ],
     "cats": [
       "impresion"
+    ],
+    "uses": [
+      "Banners y rótulos para tu negocio",
+      "Fotografías y afiches",
+      "Vitrinas y paredes",
+      "Ferias y eventos"
+    ],
+    "tips": [
+      [
+        "¿Lona o vinil?",
+        "La lona se cuelga o se tensa en una estructura. El vinil se pega sobre una superficie lisa, como vidrio, pared, PVC o un vehículo."
+      ],
+      [
+        "Vinil microperforado",
+        "Tiene agujeros muy pequeños: por fuera se ve el diseño y desde adentro se sigue viendo hacia la calle. Por eso se usa mucho en ventanas."
+      ],
+      [
+        "Mate o brillante",
+        "El brillante resalta los colores. El mate evita reflejos, ideal donde hay mucha luz."
+      ]
+    ],
+    "quote": [
+      "Qué quieres imprimir y dónde va a ir",
+      "Ancho y alto",
+      "Cantidad",
+      "Si ya tienes el diseño"
     ]
   },
   {
@@ -43,6 +69,33 @@
     "cats": [
       "impresion",
       "rotulacion"
+    ],
+    "uses": [
+      "Rótulos para negocios",
+      "Banners para eventos y promociones",
+      "Carteles y gigantografía",
+      "Cajas de luz"
+    ],
+    "tips": [
+      [
+        "Frontlight",
+        "Se ilumina desde el frente o con la luz del día. Es la más común para banners y rótulos."
+      ],
+      [
+        "Backlight",
+        "Es translúcida: la luz va por detrás. Se usa en cajas de luz y rótulos que deben verse de noche."
+      ],
+      [
+        "Blockout",
+        "Tiene una capa que no deja pasar la luz. Sirve cuando no quieres que se transparente lo que hay detrás."
+      ]
+    ],
+    "quote": [
+      "Ancho y alto",
+      "Si va en interior o exterior",
+      "Si lleva luz por detrás",
+      "Cómo se va a colgar o instalar",
+      "Si ya tienes el diseño"
     ]
   },
   {
@@ -67,6 +120,33 @@
     "cats": [
       "impresion",
       "rotulacion"
+    ],
+    "uses": [
+      "Vehículos de empresa",
+      "Vitrinas y ventanas",
+      "Paredes y oficinas",
+      "Rótulos sobre PVC"
+    ],
+    "tips": [
+      [
+        "Vinil impreso o de corte",
+        "El impreso lleva fotos, degradados y muchos colores. El de corte son letras y formas recortadas en un color sólido, sin fondo."
+      ],
+      [
+        "La superficie importa",
+        "El vinil se adhiere mejor en superficies lisas, limpias y secas. Cuéntanos si la pared tiene textura, humedad o pintura reciente."
+      ],
+      [
+        "Para tu vehículo",
+        "Indícanos marca, modelo y año, y envíanos fotos de los lados, el frente y la parte de atrás. Así el diseño toma en cuenta puertas, manijas y ventanas."
+      ]
+    ],
+    "quote": [
+      "Dónde se va a colocar",
+      "Medidas, o marca, modelo y año del vehículo",
+      "Fotos del lugar o del vehículo",
+      "Si necesitas instalación",
+      "Si ya tienes el diseño"
     ]
   },
   {
@@ -87,6 +167,32 @@
     ],
     "cats": [
       "impresion"
+    ],
+    "uses": [
+      "Decorar la sala o la oficina",
+      "Regalar una foto especial",
+      "Reproducir obras de arte",
+      "Ambientar hoteles y restaurantes"
+    ],
+    "tips": [
+      [
+        "Elige bien la foto",
+        "Usa el archivo original de la cámara o del teléfono. Las capturas de pantalla y las fotos descargadas de redes sociales pierden calidad y se notan al ampliarlas."
+      ],
+      [
+        "Una pieza o varias",
+        "Una imagen panorámica luce bien dividida en tres piezas. Para retratos suele funcionar mejor una sola, para no cortar los rostros."
+      ],
+      [
+        "Cuida los bordes",
+        "Deja espacio alrededor de lo importante: parte de la imagen puede quedar en el borde del cuadro."
+      ]
+    ],
+    "quote": [
+      "La foto original",
+      "Tamaño aproximado",
+      "Una pieza o varias",
+      "En qué espacio va a ir"
     ]
   },
   {
@@ -117,6 +223,33 @@
     ],
     "cats": [
       "impresion"
+    ],
+    "uses": [
+      "Papelería de tu empresa",
+      "Volantes y folletos para campañas",
+      "Catálogos y manuales",
+      "Talonarios"
+    ],
+    "tips": [
+      [
+        "¿Cuándo conviene offset?",
+        "El offset rinde más en cantidades grandes, porque el costo de preparación se reparte entre todas las piezas. Para pocas unidades suele convenir la impresión láser."
+      ],
+      [
+        "Full color o un solo color",
+        "Full color combina cuatro tintas y permite fotografías. A un color funciona bien para talonarios y formularios."
+      ],
+      [
+        "Revisa antes de imprimir",
+        "Verifica nombres, teléfonos, fechas y precios. Una vez impreso el tiraje, un error ya no se puede corregir."
+      ]
+    ],
+    "quote": [
+      "Qué pieza necesitas",
+      "Cantidad",
+      "Tamaño y número de páginas",
+      "Un color o full color",
+      "Si lleva dobleces, numeración u otro acabado"
     ]
   },
   {
@@ -137,6 +270,32 @@
     "cats": [
       "mobiliario",
       "rotulacion"
+    ],
+    "uses": [
+      "Soporte para rótulos",
+      "Bases para lonas",
+      "Fachadas de negocios",
+      "Proyectos a la medida"
+    ],
+    "tips": [
+      [
+        "Lámina galvanizada",
+        "Es acero con un recubrimiento de zinc que lo protege del óxido. Es resistente y muy usada en rótulos."
+      ],
+      [
+        "Aluminio",
+        "Es liviano y no se oxida como el hierro. Conviene cuando el peso importa."
+      ],
+      [
+        "Acero inoxidable",
+        "Resiste bien la humedad y tiene un acabado metálico elegante, bueno para piezas a la vista."
+      ]
+    ],
+    "quote": [
+      "Para qué es la estructura",
+      "Medidas aproximadas",
+      "Dónde se va a instalar y a qué altura",
+      "Fotos del lugar"
     ]
   },
   {
@@ -162,6 +321,33 @@
     ],
     "cats": [
       "rotulacion"
+    ],
+    "uses": [
+      "Fachadas de negocios",
+      "Recepciones y oficinas",
+      "Centros comerciales",
+      "Logotipos en interiores"
+    ],
+    "tips": [
+      [
+        "Luz frontal o luz de rebote",
+        "Con luz frontal se ilumina la cara de la letra y se lee bien de lejos. Con luz de rebote la luz sale por detrás y forma un halo sobre la pared."
+      ],
+      [
+        "Materiales",
+        "El PVC es liviano y práctico para interiores. El acrílico deja pasar la luz. El aluminio y la lámina galvanizada son buenas opciones para exteriores."
+      ],
+      [
+        "Tu logo, en vectores",
+        "Las letras se cortan siguiendo el contorno del diseño, por eso lo ideal es un archivo AI o PDF vectorial. Si solo tienes una imagen, consúltanos."
+      ]
+    ],
+    "quote": [
+      "Tu logo o el texto",
+      "Ancho o alto aproximado",
+      "Si va en interior o exterior",
+      "Con luz o sin luz",
+      "Una foto de la pared o fachada"
     ]
   },
   {
@@ -183,6 +369,32 @@
     ],
     "cats": [
       "mobiliario"
+    ],
+    "uses": [
+      "Tiendas y boutiques",
+      "Farmacias y supermercados",
+      "Bares y restaurantes",
+      "Kioskos en centros comerciales"
+    ],
+    "tips": [
+      [
+        "Mide el espacio",
+        "Anota ancho, alto y fondo, y marca dónde hay puertas, tomacorrientes y columnas."
+      ],
+      [
+        "Piensa en lo que vas a exhibir",
+        "El tamaño y el peso de tus productos definen la altura y la resistencia de los estantes."
+      ],
+      [
+        "Con tu marca",
+        "Un mueble puede combinarse con vinil, acrílico o letras para que todo el local tenga la misma imagen."
+      ]
+    ],
+    "quote": [
+      "Qué tipo de mueble necesitas",
+      "Medidas del espacio",
+      "Qué vas a exhibir o guardar",
+      "Fotos del local o de una referencia"
     ]
   },
   {
@@ -204,6 +416,33 @@
     ],
     "cats": [
       "rotulacion"
+    ],
+    "uses": [
+      "Señalización de oficinas",
+      "Reconocimientos y premios",
+      "Diplomas y certificados",
+      "Mostradores y recepciones"
+    ],
+    "tips": [
+      [
+        "Transparente, blanco o de color",
+        "El transparente se ve ligero y moderno. El blanco o de color ayuda a que el texto resalte."
+      ],
+      [
+        "El espesor",
+        "Una placa pequeña puede ser delgada. Las piezas grandes o que cargan peso necesitan más espesor para no doblarse."
+      ],
+      [
+        "Cómo limpiarlo",
+        "Usa un paño suave con agua y jabón neutro. Evita el alcohol, los limpiavidrios con amoníaco y las esponjas ásperas, porque pueden rayarlo u opacarlo."
+      ]
+    ],
+    "quote": [
+      "Qué pieza necesitas",
+      "Medidas",
+      "Cantidad",
+      "El texto o logo que lleva",
+      "Cómo se va a colocar"
     ]
   },
   {
@@ -230,6 +469,33 @@
     ],
     "cats": [
       "impresion"
+    ],
+    "uses": [
+      "Tareas y trabajos universitarios",
+      "Informes y presentaciones",
+      "Carnets para tu empresa",
+      "Tarjetas y volantes en pocas cantidades"
+    ],
+    "tips": [
+      [
+        "Envía tu archivo en PDF",
+        "Así se conservan las letras y los márgenes. Un documento de Word puede cambiar al abrirse en otra computadora."
+      ],
+      [
+        "Para encuadernar",
+        "Deja un margen más ancho en el lado donde va el empastado, para que no tape el texto."
+      ],
+      [
+        "Para carnets",
+        "Envía las fotos con buena luz y fondo liso, y la lista de nombres y cargos ya revisada."
+      ]
+    ],
+    "quote": [
+      "Cantidad de páginas y de copias",
+      "Color o blanco y negro",
+      "Tamaño del papel",
+      "Un lado o ambos lados",
+      "Si lleva laminado, encuadernado o empastado"
     ]
   },
   {
@@ -252,6 +518,32 @@
     "cats": [
       "rotulacion",
       "promo"
+    ],
+    "uses": [
+      "Ferias y exposiciones",
+      "Conferencias de prensa",
+      "Entradas de tiendas",
+      "Lanzamientos y promociones"
+    ],
+    "tips": [
+      [
+        "Roll-up",
+        "La gráfica se enrolla dentro de la base. Es fácil de armar y de transportar, ideal si lo vas a usar en varios eventos."
+      ],
+      [
+        "X-banner o araña",
+        "La gráfica se tensa en una estructura en forma de cruz. Es liviano y sencillo."
+      ],
+      [
+        "Diseña para verse de lejos",
+        "Pon el logo y el mensaje principal en la parte de arriba, con pocas palabras y letra grande. Lo que queda cerca del piso casi no se lee."
+      ]
+    ],
+    "quote": [
+      "Tipo de display",
+      "Cantidad",
+      "Fecha de tu evento",
+      "Si ya tienes el diseño"
     ]
   },
   {
@@ -281,6 +573,33 @@
     ],
     "cats": [
       "promo"
+    ],
+    "uses": [
+      "Regalos para clientes",
+      "Eventos y ferias",
+      "Uniformes y equipo de trabajo",
+      "Bienvenida a nuevos empleados"
+    ],
+    "tips": [
+      [
+        "Elige algo que se use",
+        "Una taza, una libreta o una gorra se usan muchas veces, y tu marca se ve cada vez."
+      ],
+      [
+        "Un logo sencillo funciona mejor",
+        "En piezas pequeñas, como bolígrafos y llaveros, los textos largos y los detalles finos se pierden."
+      ],
+      [
+        "Pide con tiempo",
+        "Si es para un evento, cuéntanos la fecha desde el principio para revisar si se puede cumplir."
+      ]
+    ],
+    "quote": [
+      "Qué artículo te interesa",
+      "Cantidad",
+      "Colores, y tallas si es ropa",
+      "Tu logo",
+      "Para qué fecha lo necesitas"
     ]
   }
 ]

@@ -125,7 +125,7 @@ function firstDraw() {
 async function work() {
   if (busy) return; busy = true;
   const far = s => { const r = s.el.getBoundingClientRect(); return r.top > vh ? r.top - vh : r.bottom < 0 ? -r.bottom * 1.5 : 0; };
-  for (;;) { const s = stages.filter(s => !s.job).sort((a, b) => far(a) - far(b))[0]; if (!s && !later.length) break;
+  for (;;) { const s = stages.filter(s => !s.job && s.el.getClientRects().length).sort((a, b) => far(a) - far(b))[0]; if (!s && !later.length) break;
     if (onAir && !(s && far(s) < vh * .9)) { holding = true; await new Promise(r => setTimeout(r, 250)); holding = false; continue; }   // preparar otras secciones traba la gráfica: mientras se ve el recorrido solo se adelanta la que sigue
     hurry = Boolean(s) && !far(s); await nap(); try { await (s ? s.prep() : later.shift()()); } catch (e) { console.error(e); } }
   busy = false;

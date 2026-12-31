@@ -32,7 +32,7 @@ jobs:
       - name: Preparar carpeta a publicar
         run: |
           mkdir publish
-          cp -r index.html 404.html assets servicios sitemap.xml robots.txt publish/
+          cp -r index.html guia-de-archivos.html 404.html assets servicios sitemap.xml robots.txt publish/
           echo "justprinthn.com" > publish/CNAME
 
       - uses: actions/upload-pages-artifact@v3

@@ -37,16 +37,16 @@ Doble clic en **`preview.bat`**. Abre `http://localhost:8080` con lo que haya en
 | Archivo | Qué contiene |
 |---|---|
 | `assets/js/config.js` | Teléfono, correo, horario, dirección, mapa, redes sociales, preguntas frecuentes, galería, clientes y testimonios. No necesita `build.bat`. |
-| `data/services.json` | Los 12 servicios: textos, listas y colores. |
+| `data/services.json` | Los 12 servicios: textos, listas y colores. En la página de cada uno salen además `uses` (Ideal para), `tips` (Bueno saber) y `quote` (datos para cotizar). |
 | `index.html` | Textos fijos de la página principal. |
-| `build.py` | Encabezado, menú, pie y plantilla de las páginas de servicio. También el dominio (`DOMAIN`). |
+| `build.py` | Encabezado, menú, pie y plantilla de las páginas de servicio y guía de archivos (`GUIDE_STEPS`, `GUIDE_SIZES`). También el dominio (`DOMAIN`). |
 | `assets/css/style.css` | Estilos. |
 | `assets/img/` | Fotos y logos. |
 | `src/` | El 3D. |
 
 **No edites a mano** lo que generan los programas, porque se pierde en la siguiente compilación:
 
-- `servicios/`, `404.html`, `sitemap.xml`, `robots.txt` y `assets/js/data.js` (los escribe `build.py`)
+- `servicios/`, `guia-de-archivos.html`, `404.html`, `sitemap.xml`, `robots.txt` y `assets/js/data.js` (los escribe `build.py`)
 - En `index.html`, lo que está entre las marcas `<!--build:...-->` (también `build.py`)
 - `assets/js/app.js` (sale de `src/`)
 
@@ -91,7 +91,7 @@ Sin WebGL la página se lee igual, sin las escenas. Si la persona tiene activado
 ## Publicación
 
 - [GitHub Pages](https://pages.github.com) publica el sitio con el flujo [`deploy.yml`](.github/workflows/deploy.yml) en cada push a `main`.
-- Solo se publican `index.html`, `404.html`, `assets/`, `servicios/`, `sitemap.xml` y `robots.txt`. El resto se queda en el repositorio.
+- Solo se publican `index.html`, `guia-de-archivos.html`, `404.html`, `assets/`, `servicios/`, `sitemap.xml` y `robots.txt`. El resto se queda en el repositorio.
 - GitHub emite y renueva el HTTPS automáticamente.
 
 ## Créditos

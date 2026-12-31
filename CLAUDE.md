@@ -28,12 +28,12 @@ Build output is committed. The deploy workflow runs `build.py` but **not** `npm 
 
 Do not hand-edit what `build.py` writes:
 
-- `servicios/*.html` (deleted and rewritten on every run), `404.html`, `sitemap.xml`, `robots.txt`, `assets/js/data.js`
+- `servicios/*.html` (deleted and rewritten on every run), `guia-de-archivos.html`, `404.html`, `sitemap.xml`, `robots.txt`, `assets/js/data.js`
 - in `index.html`, everything between `<!--build:NAME-->` and `<!--/build:NAME-->` (head, nav, services, footer)
 
 So header, menu, footer, `<head>` and service page markup are edited in `build.py`; the rest of the home page is edited in `index.html`. Every run stamps a new `?v=` cache version and sitemap date, so diffs in generated files are expected.
 
-Only `index.html`, `404.html`, `assets/`, `servicios/`, `sitemap.xml` and `robots.txt` are published (see `.github/workflows/deploy.yml`). A new public file outside `assets/` must be added there.
+Only `index.html`, `guia-de-archivos.html`, `404.html`, `assets/`, `servicios/`, `sitemap.xml` and `robots.txt` are published (see `.github/workflows/deploy.yml`). A new public file outside `assets/` must be added there.
 
 ## Content
 

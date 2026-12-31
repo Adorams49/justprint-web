@@ -5,6 +5,7 @@ Just Print — generador del sitio.
 Lee data/services.json y genera:
   · assets/js/data.js          (datos para las escenas 3D)
   · servicios/<servicio>.html  (una página por servicio, para Google)
+  · guia-de-archivos.html      (cómo preparar un diseño para imprimir)
   · 404.html, sitemap.xml, robots.txt
   · en index.html: encabezado, menú, lista de servicios y pie (entre las marcas <!--build:...-->)
 
@@ -19,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 DOMAIN = "https://justprinthn.com"   # <- cámbialo si el dominio final es otro
 SITE = "Just Print"
+GUIDE = "guia-de-archivos.html"      # página pública: si cambia el nombre, cámbialo también en deploy.yml, index.html y README
 BUILD = datetime.now().strftime("%Y%m%d%H%M")   # versión: obliga al navegador a bajar el CSS/JS nuevo
 
 services = json.loads((ROOT / "data" / "services.json").read_text(encoding="utf-8"))
@@ -51,8 +53,8 @@ def head_html(p, title, desc, path, img="assets/img/story-printer.webp", extra="
   {extra}"""
 
 
-def nav_html(p):
-    h = f"{p}index.html" if p else ""
+def nav_html(p, home=False):
+    h = "" if home else f"{p}index.html"
     return f"""<a class="skip" href="#contenido">Saltar al contenido</a>
 <canvas id="gl" aria-hidden="true"></canvas>
 <header class="nav" id="nav">
@@ -71,8 +73,8 @@ def nav_html(p):
 </header>"""
 
 
-def footer_html(p):
-    h = f"{p}index.html" if p else ""
+def footer_html(p, home=False):
+    h = "" if home else f"{p}index.html"
     svc = "".join(f'<a href="{p}servicios/{s["id"]}.html">{esc(s["title"])}</a>' for s in services)
     return f"""<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <footer class="foot" style="--c:#062f5e">
@@ -90,6 +92,7 @@ def footer_html(p):
       <a href="{h}#proceso">Cómo trabajamos</a>
       <a href="{h}#catalogo">Catálogo</a>
       <a href="{h}#preguntas">Preguntas frecuentes</a>
+      <a href="{p}{GUIDE}">Guía de archivos</a>
       <a href="{h}#contacto">Contacto</a>
     </div>
   </div>
@@ -135,6 +138,9 @@ def service_page(i, s):
          "provider": {"@type": "Organization", "name": SITE, "url": f"{DOMAIN}/"}}]})
     paras = "".join(f"<p>{esc(t)}</p>" for t in s["text"])
     items = "".join(f"<li>{esc(t)}</li>" for t in s["list"])
+    uses = "".join(f"<li>{esc(t)}</li>" for t in s["uses"])
+    tips = "".join(f"<div><h3>{esc(t)}</h3><p>{esc(d)}</p></div>" for t, d in s["tips"])
+    quote = "".join(f"<li>{esc(t)}</li>" for t in s["quote"])
     others = "\n".join(
         f'      <a href="{o["id"]}.html"><img src="../assets/img/c-{o["img"]}.webp" alt="" width="800" height="407" loading="lazy"><strong>{esc(o["title"])}</strong><span>{esc(o["sub"])}</span></a>'
         for o in (services[(i + k) % n] for k in (1, 2, 3)))
@@ -158,8 +164,24 @@ def service_page(i, s):
       {paras}
       <h3 id="incluye">Incluye</h3>
       <ul>{items}</ul>
+      <h3 id="usos">Ideal para</h3>
+      <ul>{uses}</ul>
       <a class="btn" href="../index.html#contacto">Pedir cotización</a>
     </div>
+  </div></section>
+
+  <section class="tips" id="consejos" style="--c:#062f5e"><div class="wrap up">
+    <h2>Bueno saber.</h2>
+    <div class="tips__g">{tips}</div>
+  </div></section>
+
+  <section class="need" id="cotizar" style="--c:#ffffff"><div class="wrap need__in up">
+    <div>
+      <h2>Para cotizarte más rápido.</h2>
+      <p>Ten a mano estos datos cuando nos llames o escribas. Si te falta alguno, no hay problema: te ayudamos.</p>
+      <a class="link" href="../{GUIDE}">Cómo preparar tu archivo</a>
+    </div>
+    <ul>{quote}</ul>
   </div></section>
 
   <section class="oth" id="otros" style="--c:#cfeafa"><div class="wrap up">
@@ -189,6 +211,61 @@ def not_found_page():
     return page("/", 'data-page="404"', head_html("/", f"Página no encontrada | {SITE}", "La página que buscas no existe.", "404.html", extra='<meta name="robots" content="noindex">'), main)
 
 
+# ---------------------------------------------------------------- guía para preparar archivos
+# Valores de referencia comunes en imprenta. Si el taller usa otros, se cambian aquí.
+GUIDE_SIZES = [  # pieza, resolución al tamaño real, margen extra (sangrado)
+    ("Tarjetas, volantes y folletos", "300 dpi", "3 mm por lado"),
+    ("Afiches y fotografías", "200 a 300 dpi", "3 mm por lado"),
+    ("Roll-ups y displays", "150 dpi", "Consúltanos"),
+    ("Lonas y viniles grandes", "100 a 150 dpi", "Consúltanos"),
+    ("Letras y vinil de corte", "Archivo vectorial", "No lleva"),
+]
+GUIDE_STEPS = [
+    ("Usa el tamaño real", "Crea el diseño con la medida final. Si es muy grande, trabájalo a escala 1:10 y avísanos: 3 metros serían 30 centímetros, con 10 veces más resolución."),
+    ("Envía un PDF o AI", "Son los formatos que mejor conservan tu diseño. Si solo tienes una imagen, envía el JPG o PNG más grande que tengas."),
+    ("Cuida la resolución", "Una imagen pequeña se ve borrosa al ampliarla, y subirle los dpi después no la arregla. No uses capturas de pantalla ni fotos bajadas de redes sociales."),
+    ("Deja sangrado", "Si el fondo llega hasta la orilla, extiéndelo un poco más allá del corte. Así no queda un filo blanco."),
+    ("Aleja los textos de la orilla", "Deja al menos 5 mm libres en piezas pequeñas y 5 cm en lonas, donde pueden ir dobleces u ojetes."),
+    ("Trabaja en CMYK", "Las pantallas usan luz (RGB) y las impresoras usan tinta (CMYK). Los colores muy brillantes, casi neón, se ven más apagados impresos."),
+    ("Convierte las letras en curvas", "Así tu tipografía no cambia al abrir el archivo en otra computadora. Guarda antes una copia que puedas editar."),
+    ("Revisa todo una vez más", "Nombres, teléfonos, fechas y precios. Pídele a otra persona que lo lea antes de enviarlo."),
+]
+
+
+def guide_page():
+    rows = "".join(f'<tr><th scope="row">{esc(a)}</th><td>{esc(b)}</td><td>{esc(c)}</td></tr>' for a, b, c in GUIDE_SIZES)
+    steps = "".join(f"<li><h3>{esc(t)}</h3><p>{esc(d)}</p></li>" for t, d in GUIDE_STEPS)
+    main = f"""  <section class="gd" style="--c:#35a2db"><div class="wrap up">
+    <nav class="crumbs" aria-label="Ruta de navegación"><a href="index.html">Inicio</a> / <span aria-current="page">Guía de archivos</span></nav>
+    <h1>Prepara tu archivo para imprimir.</h1>
+    <p>Ocho pasos para que tu diseño salga impreso como lo imaginaste. ¿No tienes diseño? Nuestro departamento de diseño puede ayudarte.</p>
+  </div></section>
+
+  <section class="gd-steps" id="pasos" style="--c:#ffffff"><div class="wrap up">
+    <h2>Antes de enviarlo.</h2>
+    <ol class="gd__steps">{steps}</ol>
+  </div></section>
+
+  <section class="gd-size" id="medidas" style="--c:#ffe100"><div class="wrap up">
+    <h2>Resolución según la pieza.</h2>
+    <p>Son valores de referencia, medidos al tamaño final. Mientras más lejos se mira una pieza, menos resolución necesita.</p>
+    <table class="gd__table"><thead><tr><th scope="col">Pieza</th><th scope="col">Resolución</th><th scope="col">Sangrado</th></tr></thead><tbody>{rows}</tbody></table>
+  </div></section>
+
+  <section class="gd-canva" id="canva" style="--c:#ffffff"><div class="wrap need__in up">
+    <div><h2>¿Lo hiciste en Canva?</h2><p>Descárgalo así para que conserve la mejor calidad.</p></div>
+    <ul><li>Crea el diseño con la medida final desde el inicio</li><li>Elige Compartir y luego Descargar</li><li>Escoge el tipo de archivo “PDF para impresión”</li><li>Activa las marcas de recorte y el sangrado si el fondo llega a la orilla</li></ul>
+  </div></section>
+
+  <section class="ask" style="--c:#cfeafa"><div class="wrap up">
+    <h2>¿Tienes dudas con tu archivo?</h2>
+    <p>Pregúntanos antes de imprimir. Si pesa mucho para enviarlo por correo, compártenos un enlace de Google Drive o WeTransfer.</p>
+    <a class="btn" href="index.html#contacto">Contáctanos</a>
+  </div></section>"""
+    return page("", 'data-page="guia"', head_html("", f"Cómo preparar tu archivo para imprimir | {SITE}",
+                "Guía para preparar tu diseño para impresión: formatos, resolución, sangrado, colores CMYK y cómo descargarlo de Canva.", GUIDE), main)
+
+
 # ---------------------------------------------------------------- escritura
 def write(path, content):
     f = ROOT / path
@@ -207,13 +284,14 @@ def inject(text, name, content):
 def main():
     print("Generando sitio…")
     write("assets/js/data.js", "/* GENERADO por build.py desde data/services.json — no editar a mano */\nconst SERVICES = "
-          + json.dumps(services, ensure_ascii=False, indent=2) + ";\n")
+          + json.dumps([{k: v for k, v in s.items() if k not in ("uses", "tips", "quote")} for s in services], ensure_ascii=False, indent=2) + ";\n")   # esos tres solo salen en las páginas de servicio
 
     for old in (ROOT / "servicios").glob("*.html"):
         old.unlink()
     for i, s in enumerate(services):
         write(f"servicios/{s['id']}.html", service_page(i, s))
     write("404.html", not_found_page())
+    write(GUIDE, guide_page())
 
     org = ld_json({"@context": "https://schema.org", "@type": "Organization", "name": SITE, "url": f"{DOMAIN}/", "logo": f"{DOMAIN}/assets/img/logo.png",
                    "slogan": "Expertos en lo que hacemos", "description": "Diseño, impresión e instalación a nivel nacional en Honduras.",
@@ -223,14 +301,14 @@ def main():
         "", "Just Print | Expertos en impresión digital en Honduras",
         "Just Print: diseño gráfico, impresión de gran formato, offset, letras encajueladas, viniles, rotulación vehicular y más. Servicio rápido, a menor costo y a nivel nacional en Honduras.",
         "", extra=org, og_title="Just Print | Expertos en lo que hacemos", og_desc="Diseño, impresión e instalación con servicio a nivel nacional en Honduras."))
-    idx = inject(idx, "nav", nav_html(""))
+    idx = inject(idx, "nav", nav_html("", home=True))
     idx = inject(idx, "services", "\n".join(
         f'    <li><a href="servicios/{s["id"]}.html" data-id="{s["id"]}"><strong>{esc(s["title"])}</strong><span>{esc(s["sub"])}</span></a></li>' for s in services))
-    idx = inject(idx, "footer", footer_html(""))
+    idx = inject(idx, "footer", footer_html("", home=True))
     write("index.html", idx)
 
     today = date.today().isoformat()
-    urls = [("", "1.0")] + [(f"servicios/{s['id']}.html", "0.8") for s in services]
+    urls = [("", "1.0"), (GUIDE, "0.6")] + [(f"servicios/{s['id']}.html", "0.8") for s in services]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm += [f"  <url><loc>{DOMAIN}/{path}</loc><lastmod>{today}</lastmod><priority>{prio}</priority></url>" for path, prio in urls]
     write("sitemap.xml", "\n".join(sm + ["</urlset>"]) + "\n")
