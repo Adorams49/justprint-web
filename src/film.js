@@ -28,9 +28,11 @@ const SCRIPT = [
   [45.8, .19, .26, .29, .54, .2, .29, .6, 0, 38],
   [48.4, .17, .26, .52, .54, .2, .52, .6, 0, 38],
   [50.6, .1, .3, .56, .5, .22, .5, .7, .05, 38],
-  [53.6, -.1, 1.0, .95, 0, .5, -1.3, 1.6, .3, 38],
-  [56.4, .5, .82, -.1, 0, .6, -2.12, 1.4, .5, 38],
-  [59, -.35, .66, -.42, 0, .62, -2.12, 1.4, .68, 38]
+  // sale por arriba: sube dentro de la tienda (sin tocar el rótulo del frente), pasa sobre la pared del fondo y baja ya del otro lado
+  [52.8, .04, .84, .22, .04, .4, -.8, 1.4, .2, 38],
+  [55, .12, 1.14, -.08, 0, .66, -2.12, 1.5, .4, 38],
+  [57.2, .22, 1.0, -.62, 0, .62, -2.12, 1.4, .55, 42],
+  [59.4, -.25, .86, -.84, 0, .6, -2.12, 1.4, .68, 46]
 ];
 /* qué categoría se ve en cada tramo */
 export const CUES = [['lona', 3.6], ['viniles', 9.6], ['letras', 16], ['display', 21.4], ['canvas', 26], ['muebleria', 30.6], ['gran-formato', 35.2], ['acrilicos', 39.8], ['offset', 42.3], ['copiado', 44.7], ['promocionales', 47.2], ['estructuras', 54.6]];
@@ -96,11 +98,11 @@ export function* film(stage, { onCue, still, env }) {
 
   // el final se arma según el edificio más alto de esta ciudad
   const T = c.tallest, sx = T.x > 0 ? -1 : 1, K = [...SCRIPT, [62, T.x * .5 + sx * .8, T.t + 1.5, T.z * .5 + 3.2, T.x, T.t - .1, T.z, 4, .85, 38], [66, T.x + sx * 2.4, T.t + 2.3, T.z + 5.2, T.x, T.t - .25, T.z, 5.5, 1, 38], [70, T.x + sx * .9, T.t + 1.7, T.z + 4.5, T.x, T.t - .05, T.z, 5, 1, 34], [78, -9, 5.0, 11, 0, .3, 0, 9, 0, 36]], END = K[K.length - 1][0];
-  const v = new Array(9);
+  const v = new Array(9), pull = i => i === SCRIPT.length - 1 ? .12 : .8;        // en la estructura casi se detiene: con el tirón del salto al edificio, la curva se pasaba de largo antes de subir
   function sample(t) {                                                            // curva suave entre tomas (Hermite)
     let i = 0; while (i < K.length - 2 && t >= K[i + 1][0]) i++;
     const a = K[i], b = K[i + 1], p = K[i - 1] || K[K.length - 2], q = K[i + 2] || K[1], h = b[0] - a[0], hp = i ? a[0] - p[0] : h, hq = K[i + 2] ? q[0] - b[0] : h, s = clamp((t - a[0]) / h), s2 = s * s, s3 = s2 * s;
-    for (let k = 1; k < 10; k++) { const ma = (b[k] - p[k]) / (h + hp) * h * .8, mb = (q[k] - a[k]) / (h + hq) * h * .8; v[k - 1] = (2 * s3 - 3 * s2 + 1) * a[k] + (s3 - 2 * s2 + s) * ma + (-2 * s3 + 3 * s2) * b[k] + (s3 - s2) * mb; }
+    for (let k = 1; k < 10; k++) { const ma = (b[k] - p[k]) / (h + hp) * h * pull(i), mb = (q[k] - a[k]) / (h + hq) * h * pull(i + 1); v[k - 1] = (2 * s3 - 3 * s2 + 1) * a[k] + (s3 - 2 * s2 + s) * ma + (-2 * s3 + 3 * s2) * b[k] + (s3 - s2) * mb; }
     return v;
   }
   let t = 0, cue = -2, play = !still, to = null, W = 1, H = 1; const tgt = new THREE.Vector3(), day = new THREE.Color('#d5edf9'), dusk = new THREE.Color('#f0b08c'), dark = new THREE.Color('#24365f'), sunD = new THREE.Color('#fff3df'), sunK = new THREE.Color('#ff9d5c'), moon = new THREE.Color('#7f9fe0'), dir = new THREE.Vector3(-.5, .75, .62).normalize();
@@ -117,7 +119,7 @@ export function* film(stage, { onCue, still, env }) {
       cam.position.x += q.mx * .03 * s[6]; cam.position.y += q.my * .02 * s[6];
       cam.fov = s[8] + tall * 16; cam.lookAt(tgt); if (cam.aspect > 1.3) cam.setViewOffset(W, H, -W * .1, -H * .01, W, H); else cam.setViewOffset(W, H, 0, H * .1, W, H);   // deja libre la esquina del rótulo
       const vx = -6.4 + (t - 6) * .655; van.visible = t > 5.5 && t < 21; const inside = t > 14 && t < 60; for (const o of shop.items) o.visible = inside; lona.visible = t < 22 || t > 58; truss.visible = t < 6 || t > 48;   // solo se dibuja lo que la cámara alcanza a ver
-      van.position.set(vx, .005, 1.2);
+      van.position.set(vx, .005, 1.2); for (const w of van.userData.wheels) w.rotation.z = -w.userData.side * vx / (.445 * .115) * .5;   // ruedan con el avance; a la mitad del giro real, que a esta velocidad parpadea o parece ir al revés
       // sol, cielo y niebla
       const r = Math.max(.5, s[6]) * 1.15, px = sun.shadow.mapSize.x / 2 / r, sc = sun.shadow.camera; sun.target.position.copy(tgt); sun.position.copy(tgt).addScaledVector(dir, 12);
       sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.near = 1; sc.far = 26; sc.updateProjectionMatrix(); sun.shadow.radius = 25 * .05 * px; sun.shadow.normalBias = r * .004; sun.shadow.bias = -.0004;

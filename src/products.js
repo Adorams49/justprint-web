@@ -50,7 +50,7 @@ const P = {
     for (const x of [-1.2, 1.22]) for (const s of [-1, 1]) {
       const w = new THREE.Group(), tire = mesh(new THREE.TorusGeometry(.33, .115, 18, 44), mat('#15181c', { roughness: .92 })), rim = cyl(.25, .16, alu(), 0, 0, 0, .25, 40); tire.scale.z = 1.25; rim.rotation.x = Math.PI / 2; w.add(tire, rim, put(cyl(.2, .02, dark, 0, 0, 0), 0, 0, .085, Math.PI / 2));
       for (let i = 0; i < 5; i++) { const a = i * 1.2566; w.add(put(box(.065, .22, .03, chrome), Math.sin(a) * .11, Math.cos(a) * .11, .1, 0, 0, -a)); }
-      w.add(put(cyl(.05, .04, chrome), 0, 0, .11, Math.PI / 2)); put(w, x, .43, s * .74, 0, s < 0 ? Math.PI : 0); g.add(w);
+      w.add(put(cyl(.05, .04, chrome), 0, 0, .11, Math.PI / 2)); put(w, x, .43, s * .74, 0, s < 0 ? Math.PI : 0); w.userData.side = s; (g.userData.wheels ||= []).push(w); g.add(w);
     }
     const lamp = mat('#ffffff', { emissive: '#fff3cc', emissiveIntensity: .7, roughness: .1 }), red = mat('#d3122b', { emissive: '#d3122b', emissiveIntensity: .35, roughness: .2 });
     g.add(box(.18, .22, 1.62, dark, 1.98, .5, 0, .07), box(.05, .2, .8, dark, 2.03, .86, 0, .03), box(.16, .2, 1.6, dark, -2.0, .5, 0, .06), box(.02, .13, .42, mat('#fff'), 2.075, .52, 0, .01));
